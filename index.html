@@ -302,6 +302,10 @@ function roundRect(c,x,y,w,h,r){
 }
 function med3(a,b,c){return a<b?(c<b?b:(a>c?a:c)):(c<a?a:(b>c?c:b));}
 function median(arr){var a=arr.slice().sort(function(u,v){return u-v;});return a[a.length>>1];}
+function dpos(v){
+  if(A<=0&&B>=0&&Math.abs(v)<Math.max(1e-10,(B-A)*1e-7))return 0;
+  return v;
+}
 
 /* ================= 应用状态 ================= */
 var fnEl=document.getElementById('fn'),iaEl=document.getElementById('ia'),ibEl=document.getElementById('ib'),
@@ -377,22 +381,27 @@ function bisectSign(xa,xb){
   return (xa+xb)/2;
 }
 function bisectD(g,xa,xb){
-  var ya=g(xa),t,xm,ym;
+  var ya=g(xa),yb=g(xb),t,xm,ym;
   var tol=1e-11*(1+Math.abs(xa))+(B-A)*1e-14;
-  for(t=0;t<60;t++){
-    xm=(xa+xb)/2;ym=g(xm);
-    if(!Number.isFinite(ym))break;
-    if((ya>0)===(ym>0)){xa=xm;ya=ym;}else xb=xm;
-    if(xb-xa<tol)break;
+  if(Number.isFinite(ya)&&Number.isFinite(yb)&&ya!==0&&yb!==0&&(ya>0)!==(yb>0)){
+    for(t=0;t<60;t++){
+      xm=(xa+xb)/2;ym=g(xm);
+      if(!Number.isFinite(ym))break;
+      if((ya>0)===(ym>0)){xa=xm;ya=ym;}else xb=xm;
+      if(xb-xa<tol)break;
+    }
+    return (xa+xb)/2;
   }
-  return (xa+xb)/2;
+  if(!Number.isFinite(ya))return xb;
+  if(!Number.isFinite(yb))return xa;
+  return Math.abs(ya)<=Math.abs(yb)?xa:xb;
 }
 function bisectUndefEdge(xBad,xGood){
   var lo=xBad,hi=xGood,t,xm;
   for(t=0;t<60;t++){
     xm=(lo+hi)/2;
     if(Number.isFinite(f(xm)))hi=xm;else lo=xm;
-    if(hi-lo<1e-12*(1+Math.abs(hi)))break;
+    if(Math.abs(hi-lo)<1e-12*(1+Math.abs(hi)))break;
   }
   return hi;
 }
@@ -457,7 +466,7 @@ function analyze(){
         bk.ym=ys[s-1];bk.yp=ys[e+1];
       }else{
         bk.ym=ys[s-1];bk.yp=ys[e+1];
-        if(Math.abs(bk.ym-bk.yp)<Math.max(1e-3*r,1e-9))bk.type='removable';
+        if(Math.abs(bk.ym-bk.yp)<Math.max(1e-3*r,3*step*(Math.abs(bk.ym)+Math.abs(bk.yp)+1)))bk.type='removable';
         else bk.type='jump';
       }
     }else{
@@ -819,28 +828,28 @@ function renderAnalysis(){
     var names={infinite:'无穷间断',jump:'跳跃间断',removable:'可去间断',undefined:'无定义'};
     var sp=document.createElement('span');
     sp.className='tag';sp.style.color=COL.disc;sp.style.borderColor=COL.disc;sp.style.background=COL.disc+'14';
-    sp.textContent='x ≈ '+fmt(bk.x,4)+' · '+names[bk.type];
+    sp.textContent='x ≈ '+fmt(dpos(bk.x),4)+' · '+names[bk.type];
     bEls.push(sp);
   }
   if(an)for(i=0;i<an.stationary.length;i++){
     var st=an.stationary[i];
     var sp2=document.createElement('span');
     sp2.className='tag';sp2.style.color=COL.stat;sp2.style.borderColor=COL.stat;sp2.style.background=COL.stat+'14';
-    sp2.textContent='x ≈ '+fmt(st.x,4)+(st.kind!=='驻点'?('(')+st.kind+')':'');
+    sp2.textContent='x ≈ '+fmt(dpos(st.x),4)+(st.kind!=='驻点'?('(')+st.kind+')':'');
     sEls.push(sp2);
   }
   if(an)for(i=0;i<an.inflections.length;i++){
     var ip=an.inflections[i];
     var sp3=document.createElement('span');
     sp3.className='tag';sp3.style.color=COL.infl;sp3.style.borderColor=COL.infl;sp3.style.background=COL.infl+'14';
-    sp3.textContent='x ≈ '+fmt(ip.x,4);
+    sp3.textContent='x ≈ '+fmt(dpos(ip.x),4);
     iEls.push(sp3);
   }
   if(an){
     for(i=0;i<an.vas.length;i++){
       var sp4=document.createElement('span');
       sp4.className='tag';sp4.style.color=COL.disc;sp4.style.borderColor=COL.disc;sp4.style.background=COL.disc+'14';
-      sp4.textContent='x = '+fmt(an.vas[i],4)+'(铅直)';
+      sp4.textContent='x = '+fmt(dpos(an.vas[i]),4)+'(铅直)';
       aEls.push(sp4);
     }
     for(i=0;i<an.hAsym.length;i++){
