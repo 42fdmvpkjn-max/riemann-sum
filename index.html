@@ -657,7 +657,11 @@ function analyze(){
     var d1a=Math.abs(vals[1]-vals[0]),d2a=Math.abs(vals[2]-vals[1]),d3a=Math.abs(vals[3]-vals[2]);
     var tol=1e-4*(1+Math.abs(vals[2]));
     if(d2a<tol&&d3a<tol&&(d1a===0||d2a<=0.3*d1a+tol)){
-      var L=vals[2];
+      /* Richardson 外推(f≈L+c/x 型尾项),让极限更接近精确值(如 atan→π/2) */
+      var L0=vals[1]-(vals[0]-vals[1])/9;
+      var L1=vals[2]-(vals[1]-vals[2])/9;
+      var L=L1+(L1-L0)/9;
+      if(!Number.isFinite(L)||Math.abs(L-vals[2])>10*tol)L=vals[2];
       if(Math.abs(L)<1e-4)L=0;
       return L;
     }
@@ -778,7 +782,10 @@ function analyze(){
   pts.push(B);
   for(i=0;i+1<pts.length;i++)parts.push({lo:pts[i],hi:pts[i+1],I:simpsonRange(pts[i],pts[i+1])});
   var Itotal=0,allOk=parts.length>0;
-  for(i=0;i<parts.length;i++)if(!Number.isFinite(parts[i].I)){allOk=false;break;}
+  for(i=0;i<parts.length;i++){
+    if(!Number.isFinite(parts[i].I)){allOk=false;break;}
+    Itotal+=parts[i].I;
+  }
   var I=hasInf?NaN:(allOk?Itotal:NaN);
   if(parts.length===0)I=simpsonRange(A,B);
 
