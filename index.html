@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>黎曼和与定积分 · 互动演示 v2.0</title>
+<title>黎曼和与定积分 · 互动演示 v3.0</title>
 <style>
 :root{
   --bg:#f5f6fa; --card:#ffffff; --ink:#1e293b; --muted:#64748b;
@@ -66,20 +66,28 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
 .none{color:var(--muted);font-size:13.5px}
 .tanrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)}
 #taninfo{font-variant-numeric:tabular-nums}
+.qlabel{color:var(--muted);font-size:13px}
+.qbtns{display:flex;gap:5px;flex-wrap:wrap}
+.qb{border:1px solid var(--border);background:#f8fafc;border-radius:7px;padding:2px 9px;font:12.5px Consolas,Menlo,monospace;color:var(--ink);cursor:pointer}
+.qb:hover{border-color:var(--accent);color:var(--accent);background:#eef2ff}
 @media (max-width:560px){.seg{margin-left:0}h1{font-size:21px}.anlabel{flex-basis:100%}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>黎曼和与定积分 · 互动演示 <span style="color:var(--accent);font-size:15px">v2.0</span></h1>
-    <p class="sub">输入被积函数 f(x) 和积分区间 [a, b],拖动滑块选择小矩形个数 n,观察黎曼和 S<sub>n</sub> 逼近定积分 ∫<sub>a</sub><sup>b</sup> f(x)dx。支持全部基本初等函数,自动检测断点 / 驻点 / 拐点与渐近线,单击图像可显示该点切线。</p>
+    <h1>黎曼和与定积分 · 互动演示 <span style="color:var(--accent);font-size:15px">v3.0</span></h1>
+    <p class="sub">输入被积函数 f(x) 和积分区间 [a, b],拖动滑块选择小矩形个数 n,观察黎曼和 S<sub>n</sub> 逼近定积分 ∫<sub>a</sub><sup>b</sup> f(x)dx。自动计算定积分值并与 S<sub>n</sub> 对比误差;支持全部基本初等函数,自动检测断点 / 驻点 / 拐点与渐近线,单击图像可显示该点切线。</p>
   </header>
 
   <section class="panel">
     <div class="row">
       <label for="fn"><strong>f(x)</strong> =</label>
       <input id="fn" class="txt" type="text" value="x^2" spellcheck="false" autocomplete="off">
+    </div>
+    <div class="row">
+      <span class="qlabel">快捷输入:</span>
+      <div class="qbtns" id="qbtns"></div>
     </div>
     <div class="row chips" id="chips"></div>
     <details class="help">
@@ -121,6 +129,8 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
     <div class="stats">
       <span>Δx = <b id="dxv">—</b></span>
       <span class="big">S<sub id="snsub">n</sub> = <b id="sv">—</b></span>
+      <span>∫<sub>a</sub><sup>b</sup> f(x)dx ≈ <b id="iv" style="color:#0d9488">—</b></span>
+      <span>|S<sub>n</sub>-∫| = <b id="iverr">—</b></span>
       <span class="modehint" id="modehint">取点:左端点</span>
     </div>
     <div class="tanrow" id="tanrow" hidden>
@@ -138,7 +148,7 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
     <div class="anrow"><span class="anlabel">渐近线</span><div class="antags" id="an-asym"></div></div>
   </section>
 
-  <footer>黎曼积分和计算 · 课程实践作业(v2.0)—— 单文件网页,双击即可离线运行,支持手机浏览器</footer>
+  <footer>黎曼积分和计算 · 课程实践作业(v3.0)—— 单文件网页,双击即可离线运行,支持手机浏览器</footer>
 </div>
 
 <script>
@@ -317,7 +327,8 @@ var fnEl=document.getElementById('fn'),iaEl=document.getElementById('ia'),ibEl=d
     anBreaks=document.getElementById('an-breaks'),anStat=document.getElementById('an-stat'),
     anInfl=document.getElementById('an-infl'),anAsym=document.getElementById('an-asym'),
     tanrow=document.getElementById('tanrow'),taninfo=document.getElementById('taninfo'),
-    clrBtn=document.getElementById('clr');
+    clrBtn=document.getElementById('clr'),ivEl=document.getElementById('iv'),iverrEl=document.getElementById('iverr'),
+    qbtnsEl=document.getElementById('qbtns');
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var f=null,A=0,B=3,N=10,mode='left',err=null,hover=null,lastMap=null;
 var an=null,lastAnKey=null,tanX=null;
@@ -343,6 +354,32 @@ presets.forEach(function(pr){
   chipsEl.appendChild(b);
 });
 
+/* 快捷输入:在 f(x) 输入框光标处插入 */
+var quickBtns=[
+  {t:'sin(',l:'sin('},{t:'cos(',l:'cos('},{t:'tan(',l:'tan('},{t:'cot(',l:'cot('},{t:'sec(',l:'sec('},{t:'csc(',l:'csc('},
+  {t:'asin(',l:'asin('},{t:'acos(',l:'acos('},{t:'atan(',l:'atan('},
+  {t:'ln(',l:'ln('},{t:'lg(',l:'lg('},{t:'exp(',l:'exp('},{t:'e^',l:'e^'},
+  {t:'sqrt(',l:'√('},{t:'cbrt(',l:'∛('},{t:'abs(',l:'abs('},
+  {t:'^2',l:'x²'},{t:'^3',l:'x³'},{t:'^',l:'^'},
+  {t:'pi',l:'π'},{t:'e',l:'e'},{t:'(',l:'('},{t:')',l:')'},{t:'/',l:'/'}
+];
+quickBtns.forEach(function(qb){
+  var b=document.createElement('button');
+  b.type='button';b.className='qb';b.textContent=qb.l;b.title='插入 '+qb.t;
+  b.addEventListener('click',function(){insertAtCursor(qb.t);});
+  qbtnsEl.appendChild(b);
+});
+function insertAtCursor(txt){
+  var el=fnEl,s=el.selectionStart,e=el.selectionEnd;
+  if(s==null)s=el.value.length;
+  if(e==null)e=s;
+  el.value=el.value.slice(0,s)+txt+el.value.slice(e);
+  var np=s+txt.length;
+  el.focus();
+  try{el.setSelectionRange(np,np);}catch(err){}
+  debounced();
+}
+
 function sampleX(i){
   var dx=(B-A)/N;
   return mode==='left'?A+i*dx:mode==='right'?A+(i+1)*dx:A+(i+0.5)*dx;
@@ -367,6 +404,17 @@ function riemann(){
     if(Number.isFinite(y))S+=y;else bad++;
   }
   return {S:S*dx,dx:dx,bad:bad};
+}
+/* 定积分值:复合辛普森法则(n=4000) */
+function integrate(){
+  var n=4000,h=(B-A)/n,S=0,i,x,y;
+  for(i=0;i<=n;i++){
+    x=A+h*i;y=f(x);
+    if(!Number.isFinite(y)||Math.abs(y)>1e10)return {I:NaN};
+    if(i===0||i===n)S+=y;
+    else S+=(i%2?4:2)*y;
+  }
+  return {I:S*h/3};
 }
 
 /* ================= 函数分析(数值方法) ================= */
@@ -915,6 +963,16 @@ function recompute(){
   var res=riemann();
   dxv.textContent=fmt(res.dx,4);
   sv.textContent=fmt(res.S);
+  var ig=integrate();
+  if(Number.isFinite(ig.I)){
+    ivEl.textContent=fmt(ig.I);
+    ivEl.title='';
+    iverrEl.textContent=fmt(Math.abs(res.S-ig.I),4);
+  }else{
+    ivEl.textContent='—';
+    ivEl.title='函数在区间内存在无定义点(或积分发散),无法数值积分';
+    iverrEl.textContent='—';
+  }
   if(res.bad>0){
     warnEl.textContent='注意:有 '+res.bad+' 个取样点处 f(x) 无定义(如除以 0、负数开平方),对应的小矩形已被跳过。';
     warnEl.hidden=false;
