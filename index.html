@@ -541,6 +541,9 @@ function analyze(){
   var g1s=g1.slice();
   for(i=1;i<m;i++)if(ok1[i-1]&&ok1[i]&&ok1[i+1])g1s[i]=med3(g1[i-1],g1[i],g1[i+1]);
   var stationary=[];
+  var g1Abs=[];
+  for(i=0;i<=m;i++)if(Number.isFinite(g1s[i]))g1Abs.push(Math.abs(g1s[i]));
+  var medAbsG1=g1Abs.length?median(g1Abs):0;
   for(i=1;i<=m;i++){
     if(!(ok1[i-1]&&ok1[i])||inZones(i-1)||inZones(i))continue;
     var a1=g1s[i-1],b1=g1s[i];
@@ -549,6 +552,8 @@ function analyze(){
     var xst=bisectD(d1,xs[i-1],xs[i]);
     var yst=f(xst);
     if(!Number.isFinite(yst))continue;
+    /* 角点过滤:|x| 在 0 处导数不连续跳变,并非 f'=0 的驻点 */
+    if(medAbsG1>0&&Math.abs(d1(xst))>0.05*medAbsG1+1e-12)continue;
     if(stationary.length&&Math.abs(xst-stationary[stationary.length-1].x)<2*step)continue;
     var ee=Math.max((B-A)*1e-3,1e-9),yl=f(xst-ee),yr=f(xst+ee),kind='驻点';
     if(Number.isFinite(yl)&&Number.isFinite(yr)){
