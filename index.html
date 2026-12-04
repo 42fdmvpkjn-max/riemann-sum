@@ -70,6 +70,14 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
 .qbtns{display:flex;gap:5px;flex-wrap:wrap}
 .qb{border:1px solid var(--border);background:#f8fafc;border-radius:7px;padding:2px 9px;font:12.5px Consolas,Menlo,monospace;color:var(--ink);cursor:pointer}
 .qb:hover{border-color:var(--accent);color:var(--accent);background:#eef2ff}
+/* 放大视图 */
+.zoomwrap{position:fixed;inset:0;background:rgba(15,23,42,.58);display:flex;align-items:flex-start;justify-content:center;z-index:60;padding:20px;overflow:auto}
+.zoomwrap[hidden]{display:none}
+.zoompanel{background:var(--card);border-radius:16px;width:100%;max-width:1240px;max-height:calc(100vh - 40px);overflow:auto;padding:14px 18px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.zoombar{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.zoombar b{font-size:16px}
+.zoomhint{color:var(--muted);font-size:13px;margin-right:auto}
+#zoomctrl{margin-top:2px}
 @media (max-width:560px){.seg{margin-left:0}h1{font-size:21px}.anlabel{flex-basis:100%}}
 </style>
 </head>
@@ -81,7 +89,7 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
   </header>
 
   <section class="panel">
-    <div class="row">
+    <div class="row" id="fnrow">
       <label for="fn"><strong>f(x)</strong> =</label>
       <input id="fn" class="txt" type="text" value="x^2" spellcheck="false" autocomplete="off">
     </div>
@@ -96,7 +104,7 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
       <p>三角:sin cos tan cot sec csc;反三角:asin / arcsin、acos / arccos、atan / arctan、arccot、arcsec、arccsc;双曲:sinh cosh tanh coth sech csch;反双曲:asinh acosh atanh acoth asech acsch;指数与对数:exp、ln、lg、log(以 10 为底);其它:sqrt、cbrt、abs、sign、floor、ceil、round、min(a,b)、max(a,b)、pow(a,b)、root(x,n)(实 n 次方根)、mod(a,b)。</p>
       <p>这些函数经四则运算、乘方与复合得到的初等函数均可直接输入。分析功能为数值方法,在区间 [a, b] 内检测。</p>
     </details>
-    <div class="row">
+    <div class="row" id="paramsrow">
       <span class="field"><label for="ia">区间 a =</label><input id="ia" class="txt small" type="text" value="0" spellcheck="false"></span>
       <span class="field"><label for="ib">b =</label><input id="ib" class="txt small" type="text" value="3" spellcheck="false"></span>
       <span class="seg" id="modeseg">
@@ -105,14 +113,17 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
         <label><input type="radio" name="mode" value="right">右端点</label>
       </span>
     </div>
-    <div class="row">
+    <div class="row" id="nrow">
       <label for="n">矩形个数 n = <b id="nlabel">10</b></label>
       <input id="n" type="range" min="1" max="200" step="1" value="10">
       <input id="nnum" class="txt tiny" type="number" min="1" max="5000" step="1" value="10">
     </div>
   </section>
 
-  <section class="panel chartpanel">
+  <section class="panel chartpanel" id="chartpanel">
+    <div class="row" style="justify-content:flex-end;margin:0 0 8px">
+      <button id="zoombtn" class="chip" type="button" title="放大图像(函数与区间输入保留)">⛶ 放大图像</button>
+    </div>
     <canvas id="cv"></canvas>
     <div class="legend">
       <span class="sw rect"></span>分割小矩形
@@ -149,6 +160,18 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
   </section>
 
   <footer>黎曼积分和计算 · 课程实践作业(v3.0)—— 单文件网页,双击即可离线运行,支持手机浏览器</footer>
+</div>
+
+<div id="zoom" class="zoomwrap" hidden>
+  <div class="zoompanel">
+    <div class="zoombar">
+      <b>⛶ 放大视图</b>
+      <span class="zoomhint">放大状态下仍可修改函数、区间与矩形个数;单击图像作切线,Esc 或点击空白处关闭</span>
+      <button id="zoomclose" class="chip" type="button">✕ 关闭(Esc)</button>
+    </div>
+    <div id="zoomctrl"></div>
+    <div id="zoomslot"></div>
+  </div>
 </div>
 
 <script>
@@ -337,12 +360,29 @@ var COL={stat:'#f59e0b',infl:'#8b5cf6',disc:'#ef4444',ha:'#0ea5e9',haTxt:'#0284c
 
 var presets=[
   {f:'x^2',a:'0',b:'3',t:'x^2'},
-  {f:'sin(x)',a:'0',b:'pi',t:'sin(x)'},
-  {f:'tan(x)',a:'0.4',b:'3.6',t:'tan(x)'},
+  {f:'x^3',a:'-1',b:'2',t:'x^3'},
   {f:'sqrt(x)',a:'0',b:'4',t:'√x'},
+  {f:'cbrt(x)',a:'-8',b:'8',t:'∛x'},
+  {f:'abs(x)',a:'-2',b:'2',t:'|x|'},
   {f:'1/x',a:'-1',b:'3',t:'1/x'},
-  {f:'e^x',a:'-2',b:'2',t:'e^x'},
-  {f:'ln(x)',a:'1',b:'10',t:'ln(x)'},
+  {f:'sin(x)',a:'0',b:'pi',t:'sin'},
+  {f:'cos(x)',a:'0',b:'pi',t:'cos'},
+  {f:'tan(x)',a:'0.4',b:'3.6',t:'tan'},
+  {f:'cot(x)',a:'2',b:'3.3',t:'cot'},
+  {f:'sec(x)',a:'-2',b:'2',t:'sec'},
+  {f:'csc(x)',a:'0.5',b:'3.5',t:'csc'},
+  {f:'asin(x)',a:'-1',b:'1',t:'arcsin'},
+  {f:'acos(x)',a:'-1',b:'1',t:'arccos'},
+  {f:'atan(x)',a:'-5',b:'5',t:'arctan'},
+  {f:'sinh(x)',a:'-2',b:'2',t:'sinh'},
+  {f:'cosh(x)',a:'-2',b:'2',t:'cosh'},
+  {f:'tanh(x)',a:'-5',b:'5',t:'tanh'},
+  {f:'e^x',a:'-3',b:'3',t:'e^x'},
+  {f:'2^x',a:'-3',b:'3',t:'2^x'},
+  {f:'ln(x)',a:'1',b:'10',t:'ln'},
+  {f:'lg(x)',a:'1',b:'10',t:'lg'},
+  {f:'e^(-x^2)',a:'-3',b:'3',t:'e^(-x²)'},
+  {f:'x*sin(x)',a:'-9',b:'9',t:'x·sinx'},
   {f:'(x^2-1)/(x-1)',a:'0',b:'2',t:'(x²-1)/(x-1)'}
 ];
 presets.forEach(function(pr){
@@ -405,11 +445,18 @@ function riemann(){
   }
   return {S:S*dx,dx:dx,bad:bad};
 }
-/* 定积分值:复合辛普森法则(n=4000) */
+/* 定积分值:复合辛普森法则(n=4000),可去间断自动修补 */
 function integrate(){
   var n=4000,h=(B-A)/n,S=0,i,x,y;
+  function fv(x){
+    var v=f(x);
+    if(Number.isFinite(v))return v;
+    var e=Math.max((B-A)*1e-7,1e-12),vl=f(x-e),vr=f(x+e);
+    if(Number.isFinite(vl)&&Number.isFinite(vr))return (vl+vr)/2;
+    return NaN;
+  }
   for(i=0;i<=n;i++){
-    x=A+h*i;y=f(x);
+    x=A+h*i;y=fv(x);
     if(!Number.isFinite(y)||Math.abs(y)>1e10)return {I:NaN};
     if(i===0||i===n)S+=y;
     else S+=(i%2?4:2)*y;
@@ -669,7 +716,9 @@ function tanData(x0){
 function draw(){
   var dpr=window.devicePixelRatio||1;
   var cw=cv.clientWidth||600;
-  var ch=Math.max(280,Math.min(470,Math.round(cw*0.5)));
+  var ch=zoomed
+    ?Math.max(420,Math.min(Math.round(cw*0.52),Math.round(window.innerHeight*0.62)))
+    :Math.max(280,Math.min(470,Math.round(cw*0.5)));
   var W=Math.round(cw*dpr),H=Math.round(ch*dpr);
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
   cv.style.height=ch+'px';
@@ -944,6 +993,42 @@ function setTan(wx){
 }
 clrBtn.addEventListener('click',function(){tanX=null;tanrow.hidden=true;draw();});
 
+/* ================= 放大视图(控件随画布一并移入,保持单一数据源) ================= */
+var zoomEl=document.getElementById('zoom'),zoomslot=document.getElementById('zoomslot'),
+    zoomctrl=document.getElementById('zoomctrl'),zoombtn=document.getElementById('zoombtn'),
+    zoomclose=document.getElementById('zoomclose');
+var zoomed=false,moved=[];
+function openZoom(){
+  if(zoomed)return;
+  zoomed=true;
+  moved=[document.getElementById('chartpanel'),document.getElementById('fnrow'),chipsEl,
+         document.getElementById('paramsrow'),document.getElementById('nrow')].map(function(el){
+    return {el:el,parent:el.parentNode,next:el.nextSibling};
+  });
+  zoomctrl.appendChild(document.getElementById('fnrow'));
+  zoomctrl.appendChild(chipsEl);
+  zoomctrl.appendChild(document.getElementById('paramsrow'));
+  zoomctrl.appendChild(document.getElementById('nrow'));
+  zoomslot.appendChild(document.getElementById('chartpanel'));
+  zoomEl.hidden=false;
+  document.body.style.overflow='hidden';
+  zoombtn.hidden=true;
+  draw();
+}
+function closeZoom(){
+  if(!zoomed)return;
+  moved.forEach(function(m){m.parent.insertBefore(m.el,m.next);});
+  moved=[];zoomed=false;
+  zoomEl.hidden=true;
+  document.body.style.overflow='';
+  zoombtn.hidden=false;
+  draw();
+}
+zoombtn.addEventListener('click',openZoom);
+zoomclose.addEventListener('click',closeZoom);
+zoomEl.addEventListener('click',function(e){if(e.target===zoomEl)closeZoom();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&zoomed)closeZoom();});
+
 /* ================= 更新 ================= */
 function recompute(){
   parseInputs();
@@ -1024,7 +1109,7 @@ cv.addEventListener('pointerup',function(e){
 });
 
 if('ResizeObserver' in window){
-  new ResizeObserver(function(){draw();}).observe(cv.parentElement);
+  new ResizeObserver(function(){draw();}).observe(cv);
 }else{
   window.addEventListener('resize',draw);
 }
