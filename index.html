@@ -1055,7 +1055,9 @@ function recompute(){
   dxv.textContent=fmt(res.dx,4);
   sv.textContent=fmt(res.S);
   analyze();
-  var ig=integrate();
+  var hasInf=false,i6;
+  for(i6=0;an&&i6<an.breaks.length;i6++)if(an.breaks[i6].type==='infinite'){hasInf=true;break;}
+  var ig=hasInf?{I:NaN}:integrate();
   if(Number.isFinite(ig.I)){
     ivEl.textContent=fmt(ig.I);
     ivEl.title='';
