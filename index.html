@@ -552,8 +552,9 @@ function analyze(){
     var xst=bisectD(d1,xs[i-1],xs[i]);
     var yst=f(xst);
     if(!Number.isFinite(yst))continue;
-    /* 角点过滤:|x| 在 0 处导数不连续跳变,并非 f'=0 的驻点 */
-    if(medAbsG1>0&&Math.abs(d1(xst))>0.05*medAbsG1+1e-12)continue;
+    /* 角点过滤:|x| 在 0 处左右单侧斜率跳变,并非 f'=0 的驻点 */
+    var sl1=(yst-f(xst-h1))/h1,sr1=(f(xst+h1)-yst)/h1;
+    if(Number.isFinite(sl1)&&Number.isFinite(sr1)&&Math.min(Math.abs(sl1),Math.abs(sr1))>0.05*medAbsG1+1e-12)continue;
     if(stationary.length&&Math.abs(xst-stationary[stationary.length-1].x)<2*step)continue;
     var ee=Math.max((B-A)*1e-3,1e-9),yl=f(xst-ee),yr=f(xst+ee),kind='驻点';
     if(Number.isFinite(yl)&&Number.isFinite(yr)){
