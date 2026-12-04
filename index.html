@@ -383,6 +383,7 @@ var presets=[
   {f:'lg(x)',a:'1',b:'10',t:'lg'},
   {f:'e^(-x^2)',a:'-3',b:'3',t:'e^(-x²)'},
   {f:'x*sin(x)',a:'-9',b:'9',t:'x·sinx'},
+  {f:'1/(1+x^2)',a:'-6',b:'6',t:'1/(1+x²)'},
   {f:'(x^2-1)/(x-1)',a:'0',b:'2',t:'(x²-1)/(x-1)'}
 ];
 presets.forEach(function(pr){
@@ -448,9 +449,14 @@ function riemann(){
 /* 定积分值:复合辛普森法则(n=4000),可去间断自动修补 */
 function integrate(){
   var n=4000,h=(B-A)/n,S=0,i,x,y;
+  /* 只在“非无穷型间断”附近修补(可去/跳跃),无穷间断保持 NaN 以识别发散 */
+  var patchXs=(an&&an.breaks)?an.breaks.filter(function(b){return b.type!=='infinite';}).map(function(b){return b.x;}):[];
   function fv(x){
     var v=f(x);
     if(Number.isFinite(v))return v;
+    var near=false,i2;
+    for(i2=0;i2<patchXs.length;i2++)if(Math.abs(patchXs[i2]-x)<=h*1.5){near=true;break;}
+    if(!near)return NaN;
     var e=Math.max((B-A)*1e-7,1e-12),vl=f(x-e),vr=f(x+e);
     if(Number.isFinite(vl)&&Number.isFinite(vr))return (vl+vr)/2;
     return NaN;
@@ -1048,6 +1054,7 @@ function recompute(){
   var res=riemann();
   dxv.textContent=fmt(res.dx,4);
   sv.textContent=fmt(res.S);
+  analyze();
   var ig=integrate();
   if(Number.isFinite(ig.I)){
     ivEl.textContent=fmt(ig.I);
@@ -1062,7 +1069,6 @@ function recompute(){
     warnEl.textContent='注意:有 '+res.bad+' 个取样点处 f(x) 无定义(如除以 0、负数开平方),对应的小矩形已被跳过。';
     warnEl.hidden=false;
   }else warnEl.hidden=true;
-  analyze();
   renderAnalysis();
   if(tanX!=null)refreshTanChip();
   draw();
