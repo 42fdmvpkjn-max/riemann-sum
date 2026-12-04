@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>黎曼和与定积分 · 互动演示</title>
+<title>黎曼和与定积分 · 互动演示 v2.0</title>
 <style>
 :root{
   --bg:#f5f6fa; --card:#ffffff; --ink:#1e293b; --muted:#64748b;
@@ -14,7 +14,7 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.65 "Segoe UI","Microsoft YaHei","PingFang SC",-apple-system,system-ui,sans-serif;padding:0 12px}
-.wrap{max-width:920px;margin:0 auto;padding:30px 0 46px}
+.wrap{max-width:960px;margin:0 auto;padding:30px 0 46px}
 h1{font-size:25px;margin:0 0 8px;letter-spacing:.5px}
 .sub{margin:0 0 18px;color:var(--muted)}
 .panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
@@ -41,23 +41,39 @@ input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
 .stats b{font-variant-numeric:tabular-nums}
 .stats .big b{font-size:20px;color:var(--accent)}
 .modehint{color:var(--muted);font-size:13px;margin-left:auto}
-.legend{margin-top:8px;color:var(--muted);font-size:12.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.legend{margin-top:8px;color:var(--muted);font-size:12.5px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .sw{display:inline-block;width:14px;height:11px;border-radius:3px}
 .sw.rect{background:var(--accent-weak);border:1px solid rgba(79,70,229,.75)}
 .sw.line{height:3px;border-radius:2px;background:var(--curve)}
+.sw.dotA{width:10px;height:10px;border-radius:50%;background:#f59e0b;border:1.5px solid #b45309}
+.sw.dotB{width:9px;height:9px;background:#8b5cf6;border:1.5px solid #6d28d9;transform:rotate(45deg);border-radius:2px}
+.sw.ring{width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #ef4444}
+.sw.dv{width:16px;height:0;border-top:2px dashed #ef4444;border-radius:0}
+.sw.dh{width:16px;height:0;border-top:2px dashed #0ea5e9;border-radius:0}
+.sw.tl{height:3px;background:#16a34a}
 .error{color:var(--error);font-size:14px;margin-top:8px}
 .warn{color:var(--warn);background:var(--warn-bg);border:1px solid #fde68a;border-radius:8px;padding:6px 10px;font-size:13.5px;margin-top:8px}
 footer{color:var(--muted);font-size:13px;text-align:center;margin-top:6px}
-canvas{width:100%;display:block;border:1px solid var(--border);border-radius:10px;background:#fff}
+canvas{width:100%;display:block;border:1px solid var(--border);border-radius:10px;background:#fff;cursor:crosshair;touch-action:none}
 code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
-@media (max-width:560px){.seg{margin-left:0}h1{font-size:21px}}
+/* 分析面板 */
+.antitle{font-weight:600;margin-bottom:4px}
+.ansub{font-weight:400;color:var(--muted);font-size:12.5px}
+.anrow{display:flex;gap:10px;align-items:flex-start;margin:7px 0;flex-wrap:wrap}
+.anlabel{flex:0 0 58px;color:var(--muted);font-size:13.5px;padding-top:3px}
+.antags{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:26px}
+.tag{border:1px solid;border-radius:999px;padding:2px 11px;font-size:12.5px;display:inline-flex;align-items:center;font-variant-numeric:tabular-nums}
+.none{color:var(--muted);font-size:13.5px}
+.tanrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)}
+#taninfo{font-variant-numeric:tabular-nums}
+@media (max-width:560px){.seg{margin-left:0}h1{font-size:21px}.anlabel{flex-basis:100%}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>黎曼和与定积分 · 互动演示</h1>
-    <p class="sub">输入被积函数 f(x) 和积分区间 [a, b],拖动滑块选择小矩形个数 n,观察黎曼和 S<sub>n</sub> 逼近定积分 ∫<sub>a</sub><sup>b</sup> f(x)dx 的过程。</p>
+    <h1>黎曼和与定积分 · 互动演示 <span style="color:var(--accent);font-size:15px">v2.0</span></h1>
+    <p class="sub">输入被积函数 f(x) 和积分区间 [a, b],拖动滑块选择小矩形个数 n,观察黎曼和 S<sub>n</sub> 逼近定积分 ∫<sub>a</sub><sup>b</sup> f(x)dx。支持全部基本初等函数,自动检测断点 / 驻点 / 拐点与渐近线,单击图像可显示该点切线。</p>
   </header>
 
   <section class="panel">
@@ -67,9 +83,10 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
     </div>
     <div class="row chips" id="chips"></div>
     <details class="help">
-      <summary>语法帮助</summary>
-      <p>支持运算 <code>+ - * / ^</code>(乘方)和括号;常量 <code>pi</code>(π)、<code>e</code>;可省略乘号,如 <code>2x</code>、<code>x sin(x)</code>、<code>2(x+1)</code>。</p>
-      <p>常用函数:sin、cos、tan、asin、acos、atan、sinh、cosh、tanh、sqrt、cbrt、abs、exp、ln、lg、log、floor、ceil、round、sign、min(a,b)、max(a,b)。其中 <code>ln</code> 为自然对数,<code>lg / log</code> 为以 10 为底。</p>
+      <summary>语法帮助(支持全部基本初等函数)</summary>
+      <p>运算:<code>+ - * / ^</code>(乘方)与括号;常量 <code>pi</code>(π)、<code>e</code>;可省略乘号,如 <code>2x</code>、<code>x sin(x)</code>、<code>2(x+1)</code>。</p>
+      <p>三角:sin cos tan cot sec csc;反三角:asin / arcsin、acos / arccos、atan / arctan、arccot、arcsec、arccsc;双曲:sinh cosh tanh coth sech csch;反双曲:asinh acosh atanh acoth asech acsch;指数与对数:exp、ln、lg、log(以 10 为底);其它:sqrt、cbrt、abs、sign、floor、ceil、round、min(a,b)、max(a,b)、pow(a,b)、root(x,n)(实 n 次方根)、mod(a,b)。</p>
+      <p>这些函数经四则运算、乘方与复合得到的初等函数均可直接输入。分析功能为数值方法,在区间 [a, b] 内检测。</p>
     </details>
     <div class="row">
       <span class="field"><label for="ia">区间 a =</label><input id="ia" class="txt small" type="text" value="0" spellcheck="false"></span>
@@ -89,7 +106,16 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
 
   <section class="panel chartpanel">
     <canvas id="cv"></canvas>
-    <div class="legend"><span class="sw rect"></span>分割小矩形&nbsp;&nbsp;<span class="sw line"></span>曲线 y = f(x)&nbsp;&nbsp;提示:把鼠标移到图上可查看任意点的函数值</div>
+    <div class="legend">
+      <span class="sw rect"></span>分割小矩形
+      <span class="sw line"></span>曲线 y = f(x)
+      <span class="sw dotA"></span>驻点
+      <span class="sw dotB"></span>拐点
+      <span class="sw ring"></span>间断点
+      <span class="sw dv"></span>铅直渐近线
+      <span class="sw dh"></span>水平渐近线
+      <span class="sw tl"></span>切线(单击图像)
+    </div>
     <div id="err" class="error" role="alert" hidden></div>
     <div id="warn" class="warn" hidden></div>
     <div class="stats">
@@ -97,21 +123,57 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
       <span class="big">S<sub id="snsub">n</sub> = <b id="sv">—</b></span>
       <span class="modehint" id="modehint">取点:左端点</span>
     </div>
+    <div class="tanrow" id="tanrow" hidden>
+      <b>切线</b>
+      <span id="taninfo"></span>
+      <button id="clr" class="chip" type="button">清除切线</button>
+    </div>
   </section>
 
-  <footer>黎曼积分和计算 · 课程实践作业 —— 单文件网页,双击即可离线运行,支持手机浏览器</footer>
+  <section class="panel">
+    <div class="antitle">函数分析 <span class="ansub">(数值方法,在区间 [a, b] 内检测;渐近线含 x→±∞ 方向)</span></div>
+    <div class="anrow"><span class="anlabel">断点</span><div class="antags" id="an-breaks"></div></div>
+    <div class="anrow"><span class="anlabel">驻点</span><div class="antags" id="an-stat"></div></div>
+    <div class="anrow"><span class="anlabel">拐点</span><div class="antags" id="an-infl"></div></div>
+    <div class="anrow"><span class="anlabel">渐近线</span><div class="antags" id="an-asym"></div></div>
+  </section>
+
+  <footer>黎曼积分和计算 · 课程实践作业(v2.0)—— 单文件网页,双击即可离线运行,支持手机浏览器</footer>
 </div>
 
 <script>
 'use strict';
-/* ---------- 表达式解析:递归下降,编译为 JS 闭包 ---------- */
-var FN1={sin:Math.sin,cos:Math.cos,tan:Math.tan,asin:Math.asin,acos:Math.acos,atan:Math.atan,
- sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,exp:Math.exp,ln:Math.log,lg:Math.log10,log:Math.log10,
- sqrt:Math.sqrt,cbrt:Math.cbrt,abs:Math.abs,floor:Math.floor,ceil:Math.ceil,round:Math.round,sign:Math.sign};
-var FN2={min:Math.min,max:Math.max};
+/* ================= 表达式解析:递归下降,编译为闭包 ================= */
+var FN1={sin:Math.sin,cos:Math.cos,tan:Math.tan,
+ cot:function(x){return 1/Math.tan(x);},sec:function(x){return 1/Math.cos(x);},csc:function(x){return 1/Math.sin(x);},
+ asin:Math.asin,acos:Math.acos,atan:Math.atan,
+ arcsin:Math.asin,arccos:Math.acos,arctan:Math.atan,
+ arccot:function(x){return Math.PI/2-Math.atan(x);},
+ arcsec:function(x){return Math.acos(1/x);},
+ arccsc:function(x){return Math.asin(1/x);},
+ sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,
+ coth:function(x){return 1/Math.tanh(x);},
+ sech:function(x){return 1/Math.cosh(x);},
+ csch:function(x){return 1/Math.sinh(x);},
+ asinh:Math.asinh,acosh:Math.acosh,atanh:Math.atanh,
+ acoth:function(x){return Math.atanh(1/x);},
+ asech:function(x){return Math.acosh(1/x);},
+ acsch:function(x){return Math.asinh(1/x);},
+ exp:Math.exp,ln:Math.log,lg:Math.log10,log:Math.log10,
+ sqrt:Math.sqrt,cbrt:Math.cbrt,abs:Math.abs,
+ sign:Math.sign,sgn:Math.sign,floor:Math.floor,ceil:Math.ceil,round:Math.round};
+var FN2={min:Math.min,max:Math.max,
+ pow:function(a,b){return Math.pow(a,b);},
+ root:function(a,n){
+   if(a>=0)return Math.pow(a,1/n);
+   var k=Math.round(n);
+   if(Math.abs(n-k)<1e-9&&k%2===1)return -Math.pow(-a,1/k);
+   return NaN;
+ },
+ mod:function(a,b){return a-b*Math.floor(a/b);}};
 
 function tokenize(src){
-  src=src.replace(/−/g,'-').replace(/（/g,'(').replace(/）/g,')').replace(/，/g,',').replace(/××/g,'*');
+  src=src.replace(/−/g,'-').replace(/（/g,'(').replace(/）/g,')').replace(/，/g,',');
   var toks=[],i=0;
   function isDigit(c){return c>='0'&&c<='9';}
   function isAlpha(c){return /[A-Za-zπ_]/.test(c);}
@@ -200,7 +262,7 @@ function compile(src){
       if(FN2[name]){
         if(!(peek()&&peek().t==='('))throw new Error(name+'(a,b) 需要括号和逗号');
         next();var a3=parseExpr();
-        if(!(peek()&&peek().t===','))throw new Error('min/max 需要用逗号分隔两个参数');
+        if(!(peek()&&peek().t===','))throw new Error(name+' 需要用逗号分隔参数');
         next();var b3=parseExpr();expect(')');
         var g2=FN2[name];
         return function(x){return g2(a3(x),b3(x));};
@@ -219,7 +281,7 @@ function evalConst(src){
   return v;
 }
 
-/* ---------- 工具 ---------- */
+/* ================= 工具 ================= */
 function fmt(v,p){
   p=p||6;
   if(!Number.isFinite(v))return v>0?'+∞':(v<0?'-∞':'—');
@@ -235,38 +297,42 @@ function fmtTick(v,step){
   if(Math.abs(v)<step*1e-6)return '0';
   return Number(v.toPrecision(4)).toString();
 }
-function roundRect(ctx,x,y,w,h,r){
-  ctx.beginPath();
-  ctx.moveTo(x+r,y);
-  ctx.arcTo(x+w,y,x+w,y+h,r);
-  ctx.arcTo(x+w,y+h,x,y+h,r);
-  ctx.arcTo(x,y+h,x,y,r);
-  ctx.arcTo(x,y,x+w,y,r);
-  ctx.closePath();
+function roundRect(c,x,y,w,h,r){
+  c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();
 }
+function med3(a,b,c){return a<b?(c<b?b:(a>c?a:c)):(c<a?a:(b>c?c:b));}
+function median(arr){var a=arr.slice().sort(function(u,v){return u-v;});return a[a.length>>1];}
 
-/* ---------- 应用状态 ---------- */
+/* ================= 应用状态 ================= */
 var fnEl=document.getElementById('fn'),iaEl=document.getElementById('ia'),ibEl=document.getElementById('ib'),
     nEl=document.getElementById('n'),nnumEl=document.getElementById('nnum'),
     nlabel=document.getElementById('nlabel'),snsub=document.getElementById('snsub'),
     dxv=document.getElementById('dxv'),sv=document.getElementById('sv'),
     modehint=document.getElementById('modehint'),errEl=document.getElementById('err'),
-    warnEl=document.getElementById('warn'),chipsEl=document.getElementById('chips');
+    warnEl=document.getElementById('warn'),chipsEl=document.getElementById('chips'),
+    anBreaks=document.getElementById('an-breaks'),anStat=document.getElementById('an-stat'),
+    anInfl=document.getElementById('an-infl'),anAsym=document.getElementById('an-asym'),
+    tanrow=document.getElementById('tanrow'),taninfo=document.getElementById('taninfo'),
+    clrBtn=document.getElementById('clr');
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var f=null,A=0,B=3,N=10,mode='left',err=null,hover=null,lastMap=null;
+var an=null,lastAnKey=null,tanX=null;
 var MODE_TXT={left:'左端点',mid:'中点',right:'右端点'};
+var COL={stat:'#f59e0b',infl:'#8b5cf6',disc:'#ef4444',ha:'#0ea5e9',haTxt:'#0284c7',tan:'#16a34a'};
 
 var presets=[
-  {f:'x^2',a:'0',b:'3'},
-  {f:'sin(x)',a:'0',b:'pi'},
-  {f:'sqrt(x)',a:'0',b:'4'},
-  {f:'1/x',a:'0.5',b:'4'},
-  {f:'e^x',a:'-2',b:'2'},
-  {f:'ln(x)',a:'1',b:'10'}
+  {f:'x^2',a:'0',b:'3',t:'x^2'},
+  {f:'sin(x)',a:'0',b:'pi',t:'sin(x)'},
+  {f:'tan(x)',a:'0.4',b:'3.6',t:'tan(x)'},
+  {f:'sqrt(x)',a:'0',b:'4',t:'√x'},
+  {f:'1/x',a:'-1',b:'3',t:'1/x'},
+  {f:'e^x',a:'-2',b:'2',t:'e^x'},
+  {f:'ln(x)',a:'1',b:'10',t:'ln(x)'},
+  {f:'(x^2-1)/(x-1)',a:'0',b:'2',t:'(x²-1)/(x-1)'}
 ];
 presets.forEach(function(pr){
   var b=document.createElement('button');
-  b.type='button';b.className='chip';b.textContent=pr.f;
+  b.type='button';b.className='chip';b.textContent=pr.t;
   b.addEventListener('click',function(){
     fnEl.value=pr.f;iaEl.value=pr.a;ibEl.value=pr.b;recompute();
   });
@@ -299,11 +365,246 @@ function riemann(){
   return {S:S*dx,dx:dx,bad:bad};
 }
 
-/* ---------- 绘图 ---------- */
+/* ================= 函数分析(数值方法) ================= */
+function bisectSign(xa,xb){
+  var ya=f(xa),t,xm,ym;
+  for(t=0;t<60;t++){
+    xm=(xa+xb)/2;ym=f(xm);
+    if(!Number.isFinite(ym))return xm;
+    if((ya>0)===(ym>0)){xa=xm;ya=ym;}else xb=xm;
+    if(xb-xa<1e-12*(1+Math.abs(xa)))break;
+  }
+  return (xa+xb)/2;
+}
+function bisectD(g,xa,xb){
+  var ya=g(xa),t,xm,ym;
+  var tol=1e-11*(1+Math.abs(xa))+(B-A)*1e-14;
+  for(t=0;t<60;t++){
+    xm=(xa+xb)/2;ym=g(xm);
+    if(!Number.isFinite(ym))break;
+    if((ya>0)===(ym>0)){xa=xm;ya=ym;}else xb=xm;
+    if(xb-xa<tol)break;
+  }
+  return (xa+xb)/2;
+}
+function bisectUndefEdge(xBad,xGood){
+  var lo=xBad,hi=xGood,t,xm;
+  for(t=0;t<60;t++){
+    xm=(lo+hi)/2;
+    if(Number.isFinite(f(xm)))hi=xm;else lo=xm;
+    if(hi-lo<1e-12*(1+Math.abs(hi)))break;
+  }
+  return hi;
+}
+function analyze(){
+  var key=(fnEl.value.trim()||'x^2')+'|'+A+'|'+B;
+  if(lastAnKey===key)return an;
+  var m=1000,i,j,u;
+  var xs=new Array(m+1),ys=new Array(m+1);
+  for(i=0;i<=m;i++){xs[i]=A+(B-A)*i/m;ys[i]=f(xs[i]);}
+  var fin=[];
+  for(i=0;i<=m;i++)if(Number.isFinite(ys[i]))fin.push(ys[i]);
+  fin.sort(function(a2,b2){return a2-b2;});
+  var r=1;
+  if(fin.length>10){
+    r=fin[Math.round(0.98*(fin.length-1))]-fin[Math.round(0.02*(fin.length-1))];
+    if(!(r>1e-12))r=Math.max(1,Math.abs(fin[fin.length-1])*0.2);
+    if(!(r>1e-12))r=1;
+  }
+  var h1=Math.max((B-A)*1e-5,1e-12),h2=Math.max((B-A)*1e-4,1e-10);
+  function d1(x){return (f(x+h1)-f(x-h1))/(2*h1);}
+  function d2(x){return (f(x+h2)-2*f(x)+f(x-h2))/(h2*h2);}
+  function blow(y){return Number.isFinite(y)&&Math.abs(y)>6*r;}
+  var step=(B-A)/m;
+
+  /* ---- 断点扫描:无定义 / 爆炸样本连续段 ---- */
+  var breaks=[],vas=[],zones=[];
+  var bad=new Array(m+1);
+  for(i=0;i<=m;i++)bad[i]=!Number.isFinite(ys[i])||blow(ys[i]);
+  i=0;
+  while(i<=m){
+    if(!bad[i]){i++;continue;}
+    var s=i;
+    while(i<=m&&bad[i])i++;
+    var e=i-1;
+    var hasL=s>0,hasR=e<m;
+    if(!hasL&&!hasR){continue;}
+    var bk={x:(hasL&&hasR)?(xs[s-1]+xs[e+1])/2:(hasL?xs[s-1]:xs[e+1]),type:'undefined',ym:null,yp:null};
+    var blowPresent=false;
+    for(u=s;u<=e;u++)if(Number.isFinite(ys[u])&&blow(ys[u])){blowPresent=true;break;}
+    if(hasL&&hasR){
+      /* 内部段:先尝试精确化位置 */
+      var refined=false;
+      /* 1) 爆炸样本符号翻越(如 1/x、tan 穿过 ±∞) */
+      var sg=null;
+      for(u=s;u<=e;u++){
+        if(Number.isFinite(ys[u])&&blow(ys[u])){
+          var sg2=ys[u]>0?1:-1;
+          if(sg!==null&&sg2!==sg){bk.x=bisectSign(xs[u-1],xs[u+1]<=xs[e+1]?xs[u+1]:xs[e+1]);refined=true;break;}
+          sg=sg2;
+        }
+      }
+      /* 2) 段内有严格无定义样本 → 求无定义区间边界 */
+      if(!refined){
+        var uFirst=-1,uLast=-1;
+        for(u=s;u<=e;u++)if(!Number.isFinite(ys[u])){if(uFirst<0)uFirst=u;uLast=u;}
+        if(uFirst>=0){
+          var c1=bisectUndefEdge(xs[uFirst],xs[s-1]);
+          var c2=bisectUndefEdge(xs[uLast],xs[e+1]);
+          bk.x=(c1+c2)/2;refined=true;
+        }
+      }
+      if(blowPresent){
+        bk.type='infinite';
+        bk.ym=ys[s-1];bk.yp=ys[e+1];
+      }else{
+        bk.ym=ys[s-1];bk.yp=ys[e+1];
+        if(Math.abs(bk.ym-bk.yp)<Math.max(1e-3*r,1e-9))bk.type='removable';
+        else bk.type='jump';
+      }
+    }else{
+      /* 区间边缘段 */
+      var u2,firstU=-1,lastU=-1;
+      for(u2=s;u2<=e;u2++)if(!Number.isFinite(ys[u2])){if(firstU<0)firstU=u2;lastU=u2;}
+      if(firstU>=0&&hasR)bk.x=bisectUndefEdge(xs[lastU],xs[e+1]);
+      else if(firstU>=0)bk.x=bisectUndefEdge(xs[firstU],xs[s-1]);
+      else if(hasR)bk.x=xs[e+1];
+      else bk.x=xs[s-1];
+      bk.type=blowPresent?'infinite':'undefined';
+      bk.ym=hasL?ys[s-1]:null;bk.yp=hasR?ys[e+1]:null;
+    }
+    breaks.push(bk);
+    if(bk.type==='infinite')vas.push(bk.x);
+    zones.push([Math.max(0,s-4),Math.min(m,e+4)]);
+  }
+  /* ---- 跳跃间断(两侧有限但陡变,邻域平坦) ---- */
+  var dAbs=[],i3;
+  for(i3=1;i3<=m;i3++)if(Number.isFinite(ys[i3-1])&&Number.isFinite(ys[i3]))dAbs.push(Math.abs(ys[i3]-ys[i3-1]));
+  var medDy=dAbs.length?median(dAbs):0;
+  for(i3=1;i3<m-2;i3++){
+    if(!Number.isFinite(ys[i3-1])||!Number.isFinite(ys[i3])||!Number.isFinite(ys[i3+1])||!Number.isFinite(ys[i3+2]))continue;
+    var dy=Math.abs(ys[i3+1]-ys[i3]);
+    var dPrev=Math.abs(ys[i3]-ys[i3-1]),dNext=Math.abs(ys[i3+2]-ys[i3+1]);
+    if(dy>25*medDy&&dy>Math.max(1e-9*r,1e-12)&&dPrev<0.3*dy&&dNext<0.3*dy){
+      breaks.push({x:(xs[i3]+xs[i3+1])/2,type:'jump',ym:ys[i3],yp:ys[i3+1]});
+      zones.push([Math.max(0,i3-3),Math.min(m,i3+3)]);
+    }
+  }
+  /* 铅直渐近线去重 */
+  vas.sort(function(a2,b2){return a2-b2;});
+  var vasD=[];
+  for(i3=0;i3<vas.length;i3++)if(!vasD.length||Math.abs(vas[i3]-vasD[vasD.length-1])>2*step)vasD.push(vas[i3]);
+
+  /* ---- 水平渐近线:x→±∞ 四点收敛判定 ---- */
+  function haLimit(sgn){
+    var pts=[1e3,1e4,1e5,1e7],vals=[],i4;
+    for(i4=0;i4<pts.length;i4++){
+      var v=f(sgn*pts[i4]);
+      if(!Number.isFinite(v))return null;
+      vals.push(v);
+    }
+    var d1=Math.abs(vals[1]-vals[0]),d2m=Math.abs(vals[2]-vals[1]),d3=Math.abs(vals[3]-vals[2]);
+    var tol=1e-4*(1+Math.abs(vals[2]));
+    if(d2m<tol&&d3<tol&&(d1===0||d2m<=0.3*d1+tol))return vals[2];
+    return null;
+  }
+  var hAsym=[];
+  var Lp=haLimit(1),Lm=haLimit(-1);
+  if(Lp!==null&&Lm!==null&&Math.abs(Lp-Lm)<=1e-9*(1+Math.abs(Lp)))hAsym.push({L:Lp,dir:'±∞'});
+  else{
+    if(Lp!==null)hAsym.push({L:Lp,dir:'+∞'});
+    if(Lm!==null)hAsym.push({L:Lm,dir:'-∞'});
+  }
+
+  /* ---- 驻点:f' = 0(连续区内符号改变) ---- */
+  function inZones(idx){
+    for(var z=0;z<zones.length;z++)if(idx>=zones[z][0]&&idx<=zones[z][1])return true;
+    return false;
+  }
+  var g1=new Array(m+1),ok1=new Array(m+1);
+  for(i=0;i<=m;i++){
+    var xv=xs[i];
+    ok1[i]=Number.isFinite(ys[i])&&Number.isFinite(f(xv-h1))&&Number.isFinite(f(xv+h1));
+    g1[i]=ok1[i]?d1(xv):NaN;
+  }
+  var g1s=g1.slice();
+  for(i=1;i<m;i++)if(ok1[i-1]&&ok1[i]&&ok1[i+1])g1s[i]=med3(g1[i-1],g1[i],g1[i+1]);
+  var stationary=[];
+  for(i=1;i<=m;i++){
+    if(!(ok1[i-1]&&ok1[i])||inZones(i-1)||inZones(i))continue;
+    var a1=g1s[i-1],b1=g1s[i];
+    if(!Number.isFinite(a1)||!Number.isFinite(b1))continue;
+    if((a1>0)===(b1>0))continue;
+    var xst=bisectD(d1,xs[i-1],xs[i]);
+    var yst=f(xst);
+    if(!Number.isFinite(yst))continue;
+    if(stationary.length&&Math.abs(xst-stationary[stationary.length-1].x)<2*step)continue;
+    var ee=Math.max((B-A)*1e-3,1e-9),yl=f(xst-ee),yr=f(xst+ee),kind='驻点';
+    if(Number.isFinite(yl)&&Number.isFinite(yr)){
+      if(yl<yst&&yr<yst)kind='极大值';
+      else if(yl>yst&&yr>yst)kind='极小值';
+    }
+    stationary.push({x:xst,y:yst,kind:kind});
+  }
+
+  /* ---- 拐点:f'' 变号(连续区内) ---- */
+  var scale2=r/((B-A)*(B-A))+1e-300;
+  var g2=new Array(m+1),ok2=new Array(m+1);
+  for(i=0;i<=m;i++){
+    var xw=xs[i];
+    ok2[i]=Number.isFinite(ys[i])&&i>=2&&i<=m-2&&
+      Number.isFinite(ys[i-2])&&Number.isFinite(ys[i-1])&&Number.isFinite(ys[i+1])&&Number.isFinite(ys[i+2])&&
+      Number.isFinite(f(xw-h2))&&Number.isFinite(f(xw+h2));
+    g2[i]=ok2[i]?d2(xw):NaN;
+  }
+  var g2s=g2.slice();
+  for(i=2;i<=m-2;i++){
+    if(ok2[i-2]&&ok2[i-1]&&ok2[i]&&ok2[i+1]&&ok2[i+2]){
+      var w=[g2[i-2],g2[i-1],g2[i],g2[i+1],g2[i+2]];
+      g2s[i]=median(w);
+    }
+  }
+  var g2tol=1e-5*scale2;
+  var inflections=[];
+  for(i=2;i<=m-2;i++){
+    if(!(ok2[i-1]&&ok2[i])||inZones(i-1)||inZones(i))continue;
+    var a2s=g2s[i-1],b2s=g2s[i];
+    if(!Number.isFinite(a2s)||!Number.isFinite(b2s))continue;
+    if((a2s>0)===(b2s>0))continue;
+    if(Math.abs(a2s)<g2tol&&Math.abs(b2s)<g2tol)continue;
+    var xi=bisectD(d2,xs[i-1],xs[i]);
+    var yi=f(xi);
+    if(!Number.isFinite(yi))continue;
+    if(inflections.length&&Math.abs(xi-inflections[inflections.length-1].x)<2*step)continue;
+    inflections.push({x:xi,y:yi});
+  }
+  an={breaks:breaks,stationary:stationary,inflections:inflections,vas:vasD,hAsym:hAsym,r:r};
+  lastAnKey=key;
+  return an;
+}
+
+/* ================= 绘图 ================= */
+function haloText(txt,x,y,align,baseline,color){
+  ctx.textAlign=align;ctx.textBaseline=baseline;
+  ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,.9)';
+  ctx.strokeText(txt,x,y);
+  ctx.fillStyle=color;ctx.fillText(txt,x,y);
+}
+function tanData(x0){
+  var y0=f(x0);
+  if(!Number.isFinite(y0))return {y0:y0,k:NaN};
+  var h=Math.max((B-A)*1e-6,1e-12);
+  var yl=f(x0-h),yr=f(x0+h),k;
+  if(Number.isFinite(yl)&&Number.isFinite(yr))k=(yr-yl)/(2*h);
+  else if(Number.isFinite(yr))k=(yr-y0)/h;
+  else if(Number.isFinite(yl))k=(y0-yl)/h;
+  else k=NaN;
+  return {y0:y0,k:k};
+}
 function draw(){
   var dpr=window.devicePixelRatio||1;
   var cw=cv.clientWidth||600;
-  var ch=Math.max(260,Math.min(430,Math.round(cw*0.46)));
+  var ch=Math.max(280,Math.min(470,Math.round(cw*0.5)));
   var W=Math.round(cw*dpr),H=Math.round(ch*dpr);
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
   cv.style.height=ch+'px';
@@ -311,11 +612,11 @@ function draw(){
   ctx.clearRect(0,0,cw,ch);
   if(err||!f){lastMap=null;return;}
 
-  var padL=46,padR=14,padT=14,padB=30;
+  var padL=46,padR=14,padT=16,padB=30;
   var pw=cw-padL-padR,ph=ch-padT-padB;
-  var m=Math.max(200,Math.min(900,Math.round(pw))),i,x,y;
+  var m=Math.max(300,Math.min(1100,Math.round(pw))),i,x,y;
 
-  /* 自适应 y 范围(分位数剔除 tan 之类的尖峰) */
+  /* 自适应 y 范围(分位数剔除尖峰) */
   var ys=[];
   for(i=0;i<=m;i++){x=A+(B-A)*i/m;y=f(x);if(Number.isFinite(y))ys.push(y);}
   var ylo=-1,yhi=1;
@@ -325,9 +626,9 @@ function draw(){
     yhi=arr[Math.min(arr.length-1,Math.max(0,Math.round(0.98*(arr.length-1))))];
   }
   if(!(Number.isFinite(ylo)&&Number.isFinite(yhi))){ylo=-1;yhi=1;}
-  var r=yhi-ylo;
-  if(r<1e-9)r=Math.max(1,Math.abs(yhi)*0.2);
-  var ymin=Math.min(0,ylo-r*0.12),ymax=Math.max(0,yhi+r*0.12);
+  var rv=yhi-ylo;
+  if(rv<1e-9)rv=Math.max(1,Math.abs(yhi)*0.2);
+  var ymin=Math.min(0,ylo-rv*0.12),ymax=Math.max(0,yhi+rv*0.12);
 
   function X(px){return padL+(px-A)/(B-A)*pw;}
   function Y(py){return padT+(ymax-py)/(ymax-ymin)*ph;}
@@ -355,8 +656,28 @@ function draw(){
   ctx.textAlign='right';ctx.textBaseline='middle';
   for(var k4=Math.ceil(ymin/stepY);k4*stepY<=ymax+1e-12;k4++)ctx.fillText(fmtTick(k4*stepY,stepY),padL-6,Y(k4*stepY));
 
-  /* 小矩形(裁剪到绘图区) */
   ctx.save();ctx.beginPath();ctx.rect(padL,padT,pw,ph);ctx.clip();
+
+  /* 水平渐近线 */
+  var i5;
+  ctx.font='11px "Segoe UI","Microsoft YaHei",sans-serif';
+  if(an)for(i5=0;i5<an.hAsym.length;i5++){
+    var hz=an.hAsym[i5];
+    if(hz.L<ymin||hz.L>ymax)continue;
+    var hy2=Y(hz.L);
+    ctx.setLineDash([7,5]);ctx.strokeStyle=COL.ha;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(padL,hy2);ctx.lineTo(padL+pw,hy2);ctx.stroke();ctx.setLineDash([]);
+    haloText('y = '+fmt(hz.L,4)+'(x→'+hz.dir+')',padL+pw-4,hy2-5,'right','bottom',COL.haTxt);
+  }
+  /* 铅直渐近线 */
+  if(an)for(i5=0;i5<an.vas.length;i5++){
+    var vx=X(an.vas[i5]);
+    ctx.setLineDash([7,5]);ctx.strokeStyle=COL.disc;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(vx,padT);ctx.lineTo(vx,padT+ph);ctx.stroke();ctx.setLineDash([]);
+    haloText('x = '+fmt(an.vas[i5],4),vx+4,padT+4,'left','top',COL.disc);
+  }
+
+  /* 小矩形 */
   ctx.fillStyle='rgba(79,70,229,.30)';ctx.strokeStyle='rgba(79,70,229,.75)';ctx.lineWidth=1;
   ctx.beginPath();
   for(var i2=0;i2<N;i2++){
@@ -368,24 +689,73 @@ function draw(){
   }
   ctx.fill();ctx.stroke();
 
-  /* 曲线 */
+  /* 曲线(跨渐近线处断开) */
   ctx.strokeStyle='#e11d48';ctx.lineWidth=2;ctx.beginPath();
-  var started=false;
+  var started=false,prevY=null;
   for(var i3=0;i3<=m;i3++){
     x=A+(B-A)*i3/m;y=f(x);
-    if(!Number.isFinite(y)){started=false;continue;}
+    if(!Number.isFinite(y)){started=false;prevY=null;continue;}
     var cx=X(x),cy=Y(y);
+    if(started&&prevY!==null&&Math.abs(y-prevY)>4*rv){started=false;}
     if(!started){ctx.moveTo(cx,cy);started=true;}else ctx.lineTo(cx,cy);
+    prevY=y;
   }
   ctx.stroke();
 
-  /* 采样点标记(左/中/右取点位置) */
+  /* 采样点标记 */
   if(N<=60){
     ctx.fillStyle='#312e81';
     for(var i4=0;i4<N;i4++){
       var sx=sampleX(i4),sy=f(sx);
       if(!Number.isFinite(sy))continue;
       ctx.beginPath();ctx.arc(X(sx),Y(sy),2.5,0,7);ctx.fill();
+    }
+  }
+
+  /* 间断点标记 */
+  if(an)for(i5=0;i5<an.breaks.length;i5++){
+    var bk=an.breaks[i5];
+    if(bk.type==='jump'){
+      drawRing(X(bk.x),Y(bk.ym));drawRing(X(bk.x),Y(bk.yp));
+    }else if(bk.type==='removable'||bk.type==='undefined'){
+      var yy3=(bk.ym!==null&&Number.isFinite(bk.ym))?bk.ym:((bk.yp!==null&&Number.isFinite(bk.yp))?bk.yp:f(bk.x));
+      if(Number.isFinite(yy3))drawRing(X(bk.x),Y(yy3));
+    }
+  }
+  /* 驻点标记 */
+  if(an)for(i5=0;i5<an.stationary.length;i5++){
+    var sp=an.stationary[i5];
+    if(!Number.isFinite(sp.y))continue;
+    ctx.beginPath();ctx.arc(X(sp.x),Y(sp.y),4,0,7);
+    ctx.fillStyle=COL.stat;ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.strokeStyle='#b45309';ctx.lineWidth=1;ctx.stroke();
+  }
+  /* 拐点标记(菱形) */
+  if(an)for(i5=0;i5<an.inflections.length;i5++){
+    var ip=an.inflections[i5];
+    if(!Number.isFinite(ip.y))continue;
+    var ix=X(ip.x),iy=Y(ip.y);
+    ctx.beginPath();ctx.moveTo(ix,iy-5);ctx.lineTo(ix+4.5,iy);ctx.lineTo(ix,iy+5);ctx.lineTo(ix-4.5,iy);ctx.closePath();
+    ctx.fillStyle=COL.infl;ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.strokeStyle='#6d28d9';ctx.lineWidth=1;ctx.stroke();
+  }
+
+  /* 切线 */
+  if(tanX!=null&&tanX>=A&&tanX<=B){
+    var td=tanData(tanX);
+    if(Number.isFinite(td.y0)&&Number.isFinite(td.k)){
+      if(Math.abs(td.k)>1e8){
+        ctx.setLineDash([6,4]);ctx.strokeStyle=COL.tan;ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(X(tanX),padT);ctx.lineTo(X(tanX),padT+ph);ctx.stroke();ctx.setLineDash([]);
+      }else{
+        var yla=td.y0+td.k*(A-tanX),ylb=td.y0+td.k*(B-tanX);
+        ctx.strokeStyle=COL.tan;ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(X(A),Y(yla));ctx.lineTo(X(B),Y(ylb));ctx.stroke();
+      }
+      ctx.beginPath();ctx.arc(X(tanX),Y(td.y0),4,0,7);
+      ctx.fillStyle=COL.tan;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
     }
   }
   ctx.restore();
@@ -410,8 +780,106 @@ function draw(){
     }
   }
 }
+function drawRing(cx,cy){
+  ctx.beginPath();ctx.arc(cx,cy,4,0,7);
+  ctx.fillStyle='rgba(255,255,255,.92)';ctx.fill();
+  ctx.strokeStyle=COL.disc;ctx.lineWidth=1.8;ctx.stroke();
+}
 
-/* ---------- 更新 ---------- */
+/* ================= 分析面板与切线信息 ================= */
+function chip(parent,color,text){
+  var s=document.createElement('span');
+  s.className='tag';
+  s.style.color=color;s.style.borderColor=color;s.style.background=color+'14';
+  s.textContent=text;
+  parent.appendChild(s);
+}
+function noneChip(parent){
+  var s=document.createElement('span');
+  s.className='none';s.textContent='无';
+  parent.appendChild(s);
+}
+function fillTags(el,list,limit){
+  el.textContent='';
+  if(!list.length){noneChip(el);return;}
+  var show=Math.min(list.length,limit);
+  for(var i=0;i<show;i++)el.appendChild(list[i]);
+  if(list.length>limit){
+    var s=document.createElement('span');
+    s.className='none';s.textContent='…还有 '+(list.length-limit)+' 个';
+    el.appendChild(s);
+  }
+}
+function renderAnalysis(){
+  var bEls=[],sEls=[],iEls=[],aEls=[],i;
+  if(an)for(i=0;i<an.breaks.length;i++){
+    var bk=an.breaks[i];
+    var names={infinite:'无穷间断',jump:'跳跃间断',removable:'可去间断',undefined:'无定义'};
+    var sp=document.createElement('span');
+    sp.className='tag';sp.style.color=COL.disc;sp.style.borderColor=COL.disc;sp.style.background=COL.disc+'14';
+    sp.textContent='x ≈ '+fmt(bk.x,4)+' · '+names[bk.type];
+    bEls.push(sp);
+  }
+  if(an)for(i=0;i<an.stationary.length;i++){
+    var st=an.stationary[i];
+    var sp2=document.createElement('span');
+    sp2.className='tag';sp2.style.color=COL.stat;sp2.style.borderColor=COL.stat;sp2.style.background=COL.stat+'14';
+    sp2.textContent='x ≈ '+fmt(st.x,4)+(st.kind!=='驻点'?('(')+st.kind+')':'');
+    sEls.push(sp2);
+  }
+  if(an)for(i=0;i<an.inflections.length;i++){
+    var ip=an.inflections[i];
+    var sp3=document.createElement('span');
+    sp3.className='tag';sp3.style.color=COL.infl;sp3.style.borderColor=COL.infl;sp3.style.background=COL.infl+'14';
+    sp3.textContent='x ≈ '+fmt(ip.x,4);
+    iEls.push(sp3);
+  }
+  if(an){
+    for(i=0;i<an.vas.length;i++){
+      var sp4=document.createElement('span');
+      sp4.className='tag';sp4.style.color=COL.disc;sp4.style.borderColor=COL.disc;sp4.style.background=COL.disc+'14';
+      sp4.textContent='x = '+fmt(an.vas[i],4)+'(铅直)';
+      aEls.push(sp4);
+    }
+    for(i=0;i<an.hAsym.length;i++){
+      var hz=an.hAsym[i];
+      var sp5=document.createElement('span');
+      sp5.className='tag';sp5.style.color=COL.haTxt;sp5.style.borderColor=COL.haTxt;sp5.style.background=COL.haTxt+'14';
+      sp5.textContent='y = '+fmt(hz.L,4)+'(x→'+hz.dir+')';
+      aEls.push(sp5);
+    }
+  }
+  fillTags(anBreaks,bEls,12);
+  fillTags(anStat,sEls,12);
+  fillTags(anInfl,iEls,12);
+  fillTags(anAsym,aEls,12);
+}
+function refreshTanChip(){
+  if(tanX==null||!f||tanX<A||tanX>B){tanrow.hidden=true;return;}
+  var td=tanData(tanX);
+  if(!Number.isFinite(td.y0)){
+    taninfo.textContent='f('+fmt(tanX,4)+') 无定义,无法作切线';
+  }else if(!Number.isFinite(td.k)){
+    taninfo.textContent='f 在 x₀ = '+fmt(tanX,4)+' 邻域不可导,无法确定切线';
+  }else if(Math.abs(td.k)>1e8){
+    taninfo.textContent='铅直切线:x ≈ '+fmt(tanX,4);
+  }else if(Math.abs(td.k)<1e-12){
+    taninfo.textContent='水平切线:y = '+fmt(td.y0,4)+'(x₀ = '+fmt(tanX,4)+')';
+  }else{
+    var m2=td.y0-td.k*tanX;
+    taninfo.textContent='x₀ = '+fmt(tanX,4)+',斜率 k = '+fmt(td.k,4)+':y = '+fmt(td.k,4)+'·x '+(m2>=0?'+':'−')+' '+fmt(Math.abs(m2),4);
+  }
+  tanrow.hidden=false;
+}
+function setTan(wx){
+  if(!f)return;
+  tanX=Math.min(B,Math.max(A,wx));
+  refreshTanChip();
+  draw();
+}
+clrBtn.addEventListener('click',function(){tanX=null;tanrow.hidden=true;draw();});
+
+/* ================= 更新 ================= */
 function recompute(){
   parseInputs();
   var radios=document.getElementsByName('mode');
@@ -421,6 +889,9 @@ function recompute(){
   if(err){
     errEl.textContent=err;errEl.hidden=false;
     warnEl.hidden=true;dxv.textContent='—';sv.textContent='—';
+    an=null;lastAnKey=null;
+    anBreaks.textContent='';anStat.textContent='';anInfl.textContent='';anAsym.textContent='';
+    noneChip(anBreaks);noneChip(anStat);noneChip(anInfl);noneChip(anAsym);
     draw();return;
   }
   errEl.hidden=true;
@@ -431,10 +902,13 @@ function recompute(){
     warnEl.textContent='注意:有 '+res.bad+' 个取样点处 f(x) 无定义(如除以 0、负数开平方),对应的小矩形已被跳过。';
     warnEl.hidden=false;
   }else warnEl.hidden=true;
+  analyze();
+  renderAnalysis();
+  if(tanX!=null)refreshTanChip();
   draw();
 }
 
-/* ---------- 事件 ---------- */
+/* ================= 事件 ================= */
 var tid=null;
 function debounced(){clearTimeout(tid);tid=setTimeout(recompute,260);}
 fnEl.addEventListener('input',debounced);
@@ -456,6 +930,23 @@ cv.addEventListener('pointermove',function(e){
   draw();
 });
 cv.addEventListener('pointerleave',function(){hover=null;draw();});
+
+/* 单击图像 → 该点切线 */
+var downP=null;
+cv.addEventListener('pointerdown',function(e){
+  downP={x:e.clientX,y:e.clientY,t:Date.now()};
+});
+cv.addEventListener('pointerup',function(e){
+  if(!downP)return;
+  var ddx=e.clientX-downP.x,ddy=e.clientY-downP.y;
+  var isClick=(ddx*ddx+ddy*ddy<36)&&(Date.now()-downP.t<600);
+  downP=null;
+  if(!isClick||!lastMap)return;
+  var r=cv.getBoundingClientRect(),px=e.clientX-r.left;
+  if(px<lastMap.padL-4||px>lastMap.padL+lastMap.pw+4)return;
+  var wx=lastMap.A+(px-lastMap.padL)/lastMap.pw*(lastMap.B-lastMap.A);
+  setTan(wx);
+});
 
 if('ResizeObserver' in window){
   new ResizeObserver(function(){draw();}).observe(cv.parentElement);
