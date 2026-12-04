@@ -434,14 +434,12 @@ function analyze(){
     for(u=s;u<=e;u++)if(Number.isFinite(ys[u])&&blow(ys[u])){blowPresent=true;break;}
     if(hasL&&hasR){
       /* 内部段:先尝试精确化位置 */
-      var refined=false;
-      /* 1) 爆炸样本符号翻越(如 1/x、tan 穿过 ±∞) */
-      var sg=null;
+      var refined=false,sg=null,uPrev=-1;
       for(u=s;u<=e;u++){
         if(Number.isFinite(ys[u])&&blow(ys[u])){
           var sg2=ys[u]>0?1:-1;
-          if(sg!==null&&sg2!==sg){bk.x=bisectSign(xs[u-1],xs[u+1]<=xs[e+1]?xs[u+1]:xs[e+1]);refined=true;break;}
-          sg=sg2;
+          if(sg!==null&&sg2!==sg){bk.x=bisectSign(xs[uPrev],xs[u]);refined=true;break;}
+          sg=sg2;uPrev=u;
         }
       }
       /* 2) 段内有严格无定义样本 → 求无定义区间边界 */
@@ -505,7 +503,11 @@ function analyze(){
     }
     var d1=Math.abs(vals[1]-vals[0]),d2m=Math.abs(vals[2]-vals[1]),d3=Math.abs(vals[3]-vals[2]);
     var tol=1e-4*(1+Math.abs(vals[2]));
-    if(d2m<tol&&d3<tol&&(d1===0||d2m<=0.3*d1+tol))return vals[2];
+    if(d2m<tol&&d3<tol&&(d1===0||d2m<=0.3*d1+tol)){
+      var L=vals[2];
+      if(Math.abs(L)<1e-4)L=0;
+      return L;
+    }
     return null;
   }
   var hAsym=[];
