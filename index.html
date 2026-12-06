@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>黎曼和与定积分 · 互动演示 v5.0</title>
+<title>黎曼和与定积分 · 互动演示 v5.1</title>
 <style>
 :root{
   --bg:#f5f6fa; --card:#ffffff; --ink:#1e293b; --muted:#64748b;
@@ -100,7 +100,7 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
 <body>
 <div class="wrap">
   <header>
-    <h1>黎曼和与定积分 · 互动演示 <span style="color:var(--accent);font-size:15px">v5.0</span></h1>
+    <h1>黎曼和与定积分 · 互动演示 <span style="color:var(--accent);font-size:15px">v5.1</span></h1>
     <p class="sub">「积分原理」页:输入被积函数 f(x) 与积分区间 [a, b],拖动滑块选择小矩形个数 n,观察黎曼和 S<sub>n</sub> 逼近定积分;区间含断点时自动分段积分,支持近似 / 精确(π、√、分数、ln)切换,自动检测断点 / 驻点 / 拐点与渐近线。「微分原理」页:输入切点 x₀ 即可定位并画出切线,显示 f(x₀)、f′(x₀) 与切线方程,还可勾选割线并令 h→0,演示导数的定义。函数新增阶乘 <code>x!</code>、求和 <code>sum(·)</code>、累乘 <code>prod(·)</code>、排列 <code>A(n,k)</code>、组合 <code>C(n,k)</code>。</p>
   </header>
 
@@ -205,6 +205,7 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
       <label class="field" style="gap:6px"><input type="checkbox" id="secck" style="accent-color:var(--accent);margin:0">显示割线</label>
       <label for="hs">增量 h = <b id="hlabel">2</b></label>
       <input id="hs" type="range" min="0" max="100" step="1" value="0">
+      <button id="animbtn" class="chip" type="button">▶ 演示割线→切线</button>
     </div>
   </section>
   <section class="panel" id="diffpanel">
@@ -213,6 +214,11 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
       <span class="sw line"></span>曲线 y = f(x)
       <span class="sw tl"></span>切线(绿色)
       <span class="sw sec"></span>割线(橙色虚线)
+      <span class="sw dotA"></span>驻点
+      <span class="sw dotB"></span>拐点
+      <span class="sw ring"></span>间断点
+      <span class="sw dv"></span>铅直渐近线
+      <span class="sw dh"></span>水平渐近线
     </div>
     <div id="derr" class="error" role="alert" hidden></div>
     <div class="stats" style="margin-top:10px">
@@ -221,13 +227,14 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
       <span class="big">切线:<b id="dtan" style="color:#16a34a">—</b></span>
       <span id="dsecwrap" hidden>割线斜率 Δy/Δx = <b id="dsk" style="color:#b45309">—</b></span>
     </div>
+    <div id="danalysis" class="ansub" style="margin-top:6px;font-size:13.5px;line-height:1.9" hidden></div>
     <div class="help" style="margin-top:8px">
-      <p>微分原理:f′(x₀) = lim<sub>h→0</sub> [f(x₀+h) − f(x₀)] / h。勾选“显示割线”后,割线经过点 (x₀, f(x₀)) 与 (x₀+h, f(x₀+h));向右拖动滑块让 h 越来越小,可以看到割线斜率 Δy/Δx 逐渐逼近切线斜率 f′(x₀)、割线逐渐贴合切线 —— 这正是导数(切线斜率)的定义。</p>
+      <p>微分原理:f′(x₀) = lim<sub>h→0</sub> [f(x₀+h) − f(x₀)] / h。勾选“显示割线”后,割线经过点 (x₀, f(x₀)) 与 (x₀+h, f(x₀+h));向右拖动滑块让 h 越来越小,可以看到割线斜率 Δy/Δx 逐渐逼近切线斜率 f′(x₀)、割线逐渐贴合切线 —— 这正是导数(切线斜率)的定义。点击「▶ 演示割线→切线」可自动播放 h 由大到小、割线转动贴合切线的全过程;图中同时画出割线的增量三角形(横边 h、竖边 Δy),几何直观呈现差商 Δy/Δx。图像会按当前可视范围自动标记断点、驻点、拐点与渐近线。</p>
     </div>
   </section>
   </div>
 
-  <footer>黎曼积分和计算 · 课程实践作业(v5.0)—— 单文件网页,双击即可离线运行,支持手机浏览器</footer>
+  <footer>黎曼积分和计算 · 课程实践作业(v5.1)—— 单文件网页,双击即可离线运行,支持手机浏览器</footer>
 </div>
 
 <div id="zoom" class="zoomwrap" hidden>
@@ -597,7 +604,9 @@ var x0El=document.getElementById('x0'),secck=document.getElementById('secck'),
     hsEl=document.getElementById('hs'),hlabel=document.getElementById('hlabel'),
     dy0El=document.getElementById('dy0'),dkEl=document.getElementById('dk'),
     dtanEl=document.getElementById('dtan'),dskEl=document.getElementById('dsk'),
-    dsecwrap=document.getElementById('dsecwrap'),derrEl=document.getElementById('derr');
+    dsecwrap=document.getElementById('dsecwrap'),derrEl=document.getElementById('derr'),
+    danalysisEl=document.getElementById('danalysis'),animBtn=document.getElementById('animbtn');
+var anD=null,anDKey='',anDF=null,dLo=0,dHi=0;
 
 var presets=[
   {f:'x^2',a:'0',b:'3',t:'x^2'},
@@ -1189,6 +1198,72 @@ function requestDraw2(){
 }
 function diffH(){var s=+hsEl.value||0;return Math.pow(10,0.3-(s/100)*6.3);}
 function diffHalfW(){var x0=Math.abs(DX0);return Math.max(2,Math.min(12,x0*0.6+2));}
+/* 在任意区间上复用 analyze()(临时借用 A/B,完成后恢复积分页缓存) */
+function analyzeFor(lo,hi){
+  var oA=A,oB=B,oAn=an,oK=lastAnKey,res;
+  A=lo;B=hi;
+  res=analyze();
+  A=oA;B=oB;an=oAn;lastAnKey=oK;
+  return res;
+}
+function dp0(v){return (dLo<=0&&dHi>=0&&Math.abs(v)<Math.max(1e-10,(dHi-dLo)*1e-7))?0:v;}
+function ring2(cx,cy){
+  ctx2.beginPath();ctx2.arc(cx,cy,4,0,7);
+  ctx2.fillStyle='rgba(255,255,255,.92)';ctx2.fill();
+  ctx2.strokeStyle=COL.disc;ctx2.lineWidth=1.8;ctx2.stroke();
+}
+function fillDAnalysis(){
+  if(!anD){danalysisEl.hidden=true;return;}
+  var da='',i6,parts6=[];
+  var names6={infinite:'无穷',jump:'跳跃',removable:'可去',undefined:'无定义'};
+  if(anD.breaks.length){
+    for(i6=0;i6<Math.min(anD.breaks.length,4);i6++)parts6.push('x≈'+dispV(dp0(anD.breaks[i6].x))+'('+names6[anD.breaks[i6].type]+')');
+    da+='断点:'+parts6.join('、')+(anD.breaks.length>4?' 等':'')+' · ';
+  }else da+='断点:无 · ';
+  if(anD.stationary.length){
+    parts6=[];
+    for(i6=0;i6<Math.min(anD.stationary.length,4);i6++){var st6=anD.stationary[i6];parts6.push('x≈'+dispV(dp0(st6.x))+(st6.kind!=='驻点'?'('+st6.kind+')':''));}
+    da+='驻点:'+parts6.join('、')+(anD.stationary.length>4?' 等':'')+' · ';
+  }else da+='驻点:无 · ';
+  if(anD.inflections.length){
+    parts6=[];
+    for(i6=0;i6<Math.min(anD.inflections.length,4);i6++)parts6.push('x≈'+dispV(dp0(anD.inflections[i6].x)));
+    da+='拐点:'+parts6.join('、')+(anD.inflections.length>4?' 等':'')+' · ';
+  }else da+='拐点:无 · ';
+  if(anD.vas.length||anD.hAsym.length){
+    parts6=[];
+    for(i6=0;i6<anD.vas.length;i6++)parts6.push('x='+dispV(dp0(anD.vas[i6]))+'(铅直)');
+    for(i6=0;i6<anD.hAsym.length;i6++)parts6.push('y='+dispV(anD.hAsym[i6].L)+'(x→'+anD.hAsym[i6].dir+')');
+    da+='渐近线:'+parts6.join('、');
+  }else da+='渐近线:无';
+  danalysisEl.textContent=da;
+  danalysisEl.hidden=false;
+}
+/* 割线→切线自动演示:h 从 2 匀速(对数尺度)减小到 1e-6,约 5 秒(setTimeout 驱动,兼容各种环境) */
+var animOn=false,animT0=0,animTimer=null;
+function stopAnim(){
+  if(animTimer)window.clearTimeout(animTimer);
+  animOn=false;animT0=0;animTimer=null;
+  animBtn.textContent='▶ 演示割线→切线';
+}
+function animTick(){
+  if(!animOn)return;
+  var now=window.performance?performance.now():Date.now();
+  var t=Math.min(1,(now-animT0)/5000);
+  hsEl.value=Math.round(100*t);
+  updateDiff();
+  if(t>=1){animOn=false;animT0=0;animTimer=null;animBtn.textContent='▶ 演示割线→切线';return;}
+  animTimer=window.setTimeout(animTick,33);
+}
+animBtn.addEventListener('click',function(){
+  if(animOn){stopAnim();return;}
+  secck.checked=true;
+  animOn=true;animT0=window.performance?performance.now():Date.now();
+  animBtn.textContent='■ 停止演示';
+  hsEl.value=0;
+  updateDiff();
+  animTimer=window.setTimeout(animTick,33);
+});
 function drawDiff(){
   if(page!=='diff')return;
   var dpr=Math.min(window.devicePixelRatio||1,2);
@@ -1238,6 +1313,24 @@ function drawDiff(){
   ctx2.textAlign='right';ctx2.textBaseline='middle';
   for(var k4=Math.ceil(vy1/stepY);k4*stepY<=vy2+1e-12;k4++)ctx2.fillText(fmtTick(k4*stepY,stepY),padL-6,Y(k4*stepY));
   ctx2.save();ctx2.beginPath();ctx2.rect(padL,padT,pw,ph);ctx2.clip();
+  /* 渐近线(按当前可视范围分析) */
+  var i5,asym;
+  if(anD)for(i5=0;i5<anD.vas.length;i5++){
+    asym=anD.vas[i5];
+    if(asym<vx1||asym>vx2)continue;
+    var vax=X(asym);
+    ctx2.setLineDash([7,5]);ctx2.strokeStyle=COL.disc;ctx2.lineWidth=1.5;
+    ctx2.beginPath();ctx2.moveTo(vax,padT);ctx2.lineTo(vax,padT+ph);ctx2.stroke();ctx2.setLineDash([]);
+    haloText2(ctx2,'x = '+dispV(dp0(asym)),vax+4,padT+4,'left','top',COL.disc);
+  }
+  if(anD)for(i5=0;i5<anD.hAsym.length;i5++){
+    var hzD=anD.hAsym[i5];
+    if(hzD.L<vy1||hzD.L>vy2)continue;
+    var hy2=Y(hzD.L);
+    ctx2.setLineDash([7,5]);ctx2.strokeStyle=COL.ha;ctx2.lineWidth=1.5;
+    ctx2.beginPath();ctx2.moveTo(padL,hy2);ctx2.lineTo(padL+pw,hy2);ctx2.stroke();ctx2.setLineDash([]);
+    haloText2(ctx2,'y = '+dispV(hzD.L)+'(x→'+hzD.dir+')',padL+pw-4,hy2-5,'right','bottom',COL.haTxt);
+  }
   /* 曲线 */
   ctx2.strokeStyle='#e11d48';ctx2.lineWidth=2;ctx2.beginPath();
   var started=false,prevY=null;
@@ -1251,6 +1344,33 @@ function drawDiff(){
     prevY=y;
   }
   ctx2.stroke();
+  /* 间断点 / 驻点 / 拐点标记 */
+  if(anD)for(i5=0;i5<anD.breaks.length;i5++){
+    var bkD=anD.breaks[i5];
+    if(bkD.x<vx1||bkD.x>vx2)continue;
+    if(bkD.type==='jump'){ring2(X(bkD.x),Y(bkD.ym));ring2(X(bkD.x),Y(bkD.yp));}
+    else if(bkD.type==='removable'||bkD.type==='undefined'){
+      var yy4=(bkD.ym!==null&&Number.isFinite(bkD.ym))?bkD.ym:((bkD.yp!==null&&Number.isFinite(bkD.yp))?bkD.yp:f(bkD.x));
+      if(Number.isFinite(yy4))ring2(X(bkD.x),Y(yy4));
+    }
+  }
+  if(anD)for(i5=0;i5<anD.stationary.length;i5++){
+    var spD=anD.stationary[i5];
+    if(!Number.isFinite(spD.y)||spD.x<vx1||spD.x>vx2)continue;
+    ctx2.beginPath();ctx2.arc(X(spD.x),Y(spD.y),4,0,7);
+    ctx2.fillStyle=COL.stat;ctx2.fill();
+    ctx2.strokeStyle='#fff';ctx2.lineWidth=1.5;ctx2.stroke();
+    ctx2.strokeStyle='#b45309';ctx2.lineWidth=1;ctx2.stroke();
+  }
+  if(anD)for(i5=0;i5<anD.inflections.length;i5++){
+    var ipD=anD.inflections[i5];
+    if(!Number.isFinite(ipD.y)||ipD.x<vx1||ipD.x>vx2)continue;
+    var ixD=X(ipD.x),iyD=Y(ipD.y);
+    ctx2.beginPath();ctx2.moveTo(ixD,iyD-5);ctx2.lineTo(ixD+4.5,iyD);ctx2.lineTo(ixD,iyD+5);ctx2.lineTo(ixD-4.5,iyD);ctx2.closePath();
+    ctx2.fillStyle=COL.infl;ctx2.fill();
+    ctx2.strokeStyle='#fff';ctx2.lineWidth=1.5;ctx2.stroke();
+    ctx2.strokeStyle='#6d28d9';ctx2.lineWidth=1;ctx2.stroke();
+  }
   /* 割线 */
   var secOn=secck.checked,secH=diffH();
   if(secOn&&Number.isFinite(td.y0)){
@@ -1263,6 +1383,12 @@ function drawDiff(){
         ctx2.beginPath();ctx2.moveTo(X(vx1),Y(sa));ctx2.lineTo(X(vx2),Y(sb));ctx2.stroke();ctx2.setLineDash([]);
         ctx2.beginPath();ctx2.arc(X(DX0+secH),Y(yb),3.5,0,7);
         ctx2.fillStyle='#fff';ctx2.fill();ctx2.strokeStyle=COL.sec;ctx2.lineWidth=2;ctx2.stroke();
+        /* 增量三角形:横边 h、竖边 Δy */
+        var tp1x=X(DX0),tp1y=Y(td.y0),tp2x=X(DX0+secH),tp2y=Y(yb);
+        ctx2.setLineDash([3,3]);ctx2.strokeStyle='rgba(180,83,9,.9)';ctx2.lineWidth=1.2;
+        ctx2.beginPath();ctx2.moveTo(tp1x,tp1y);ctx2.lineTo(tp2x,tp1y);ctx2.lineTo(tp2x,tp2y);ctx2.stroke();ctx2.setLineDash([]);
+        if(Math.abs(tp2x-tp1x)>26)haloText2(ctx2,'h',tp1x+(tp2x-tp1x)/2,tp1y+(tp2y>=tp1y?13:-7),'center',tp2y>=tp1y?'top':'bottom',COL.sec);
+        if(Math.abs(tp2y-tp1y)>26)haloText2(ctx2,'Δy',tp2x+(tp2x>=tp1x?9:-9),tp1y+(tp2y-tp1y)/2,tp2x>=tp1x?'left':'right','middle',COL.sec);
         haloText2(ctx2,'割线 h='+fmt(secH,3),X(vx1)+8,Y(sa)+(sa>=sb?14:-8),'left',sa>=sb?'top':'bottom',COL.sec);
       }
     }
@@ -1309,6 +1435,8 @@ function updateDiff(){
     derrEl.hidden=false;
     dy0El.textContent='—';dkEl.textContent='—';dtanEl.textContent='—';
     dsecwrap.hidden=true;
+    danalysisEl.hidden=true;
+    stopAnim();
     drawDiff();return;
   }
   var x0;
@@ -1318,14 +1446,19 @@ function updateDiff(){
     derrEl.hidden=false;
     dy0El.textContent='—';dkEl.textContent='—';dtanEl.textContent='—';
     dsecwrap.hidden=true;
+    danalysisEl.hidden=true;
+    stopAnim();
     drawDiff();return;
   }
   if(!Number.isFinite(x0)){
     derrEl.textContent='切点 x₀ 必须是有效数字';
-    derrEl.hidden=false;drawDiff();return;
+    derrEl.hidden=false;danalysisEl.hidden=true;drawDiff();return;
   }
   DX0=x0;
   derrEl.hidden=true;
+  dLo=DX0-diffHalfW();dHi=DX0+diffHalfW();
+  var akey=(fnEl.value.trim()||'x^2')+'|'+dLo+'|'+dHi;
+  if(anDKey!==akey||anDF!==f){anD=analyzeFor(dLo,dHi);anDKey=akey;anDF=f;}
   var d=derivAt(x0);
   dy0El.textContent=Number.isFinite(d.y0)?dispV(d.y0):'无定义';
   if(!Number.isFinite(d.k)){
@@ -1343,11 +1476,13 @@ function updateDiff(){
     var yb=f(x0+h);
     dskEl.textContent=(Number.isFinite(yb)&&Number.isFinite(d.y0))?dispV((yb-d.y0)/h):'—';
   }
+  fillDAnalysis();
   drawDiff();
 }
 function setPage(p){
   if(page===p)return;
   if(zoomed)closeZoom();
+  stopAnim();
   page=p;
   pageIntEl.hidden=(p!=='int');
   pageDiffEl.hidden=(p!=='diff');
