@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>黎曼和与定积分 · 互动演示 v6.0</title>
+<title>黎曼和与定积分 · 互动演示 v6.1</title>
 <style>
 :root{
   --bg:#f5f6fa; --card:#ffffff; --ink:#1e293b; --muted:#64748b;
@@ -102,7 +102,7 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
 <body>
 <div class="wrap">
   <header>
-    <h1>黎曼和与定积分 · 互动演示 <span style="color:var(--accent);font-size:15px">v6.0</span></h1>
+    <h1>黎曼和与定积分 · 互动演示 <span style="color:var(--accent);font-size:15px">v6.1</span></h1>
     <p class="sub">「积分原理」页:输入被积函数 f(x) 与积分区间 [a, b],拖动滑块选择小矩形个数 n,观察黎曼和 S<sub>n</sub> 逼近定积分;区间含断点时自动分段积分,支持近似 / 精确(π、√、分数、ln)切换,自动检测断点 / 驻点 / 拐点与渐近线;含无穷间断时自动判敛——收敛时用极限形式( lim )给出积分值,发散时明确标注。「微分原理」页:输入切点 x₀ 即可定位并画出切线,显示 f(x₀)、f′(x₀) 与切线方程,还可勾选割线并令 h→0,演示导数的定义。函数新增阶乘 <code>x!</code>、求和 <code>sum(·)</code>、累乘 <code>prod(·)</code>、排列 <code>A(n,k)</code>、组合 <code>C(n,k)</code>。</p>
   </header>
 
@@ -197,7 +197,7 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
   </div>
 
   <div id="page-diff" hidden>
-  <section class="panel">
+  <section class="panel" id="diffctrlsec">
     <div class="row">
       <label for="x0"><strong>切点</strong> x₀ =</label>
       <input id="x0" class="txt small" type="text" value="1" spellcheck="false">
@@ -211,6 +211,9 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
     </div>
   </section>
   <section class="panel" id="diffpanel">
+    <div class="row" style="justify-content:flex-end;margin:0 0 8px">
+      <button id="zoombtn2" class="chip" type="button" title="放大图像(输入保留,滚轮缩放、拖动平移)">⛶ 放大图像</button>
+    </div>
     <canvas id="cv2"></canvas>
     <div class="legend">
       <span class="sw line"></span>曲线 y = f(x)
@@ -236,14 +239,14 @@ code{background:#f1f5f9;border-radius:4px;padding:0 5px;font-size:13px}
   </section>
   </div>
 
-  <footer>黎曼积分和计算 · 课程实践作业(v6.0)—— 单文件网页,双击即可离线运行,支持手机浏览器</footer>
+  <footer>黎曼积分和计算 · 课程实践作业(v6.1)—— 单文件网页,双击即可离线运行,支持手机浏览器</footer>
 </div>
 
 <div id="zoom" class="zoomwrap" hidden>
   <div class="zoompanel">
     <div class="zoombar">
       <b>⛶ 放大视图</b>
-      <span class="zoomhint">滚轮缩放、拖动平移;可在“可视范围”中精确调节 X / Y 轴;单击图像作切线;Esc 或点击空白处关闭</span>
+      <span class="zoomhint">滚轮缩放、拖动平移;可在“可视范围”中精确调节 X / Y 轴;积分页单击作切线、微分页单击选切点;Esc 或点击空白处关闭</span>
       <button id="zoomclose" class="chip" type="button">✕ 关闭(Esc)</button>
     </div>
     <div id="zoomctrl"></div>
@@ -621,13 +624,15 @@ var COL={stat:'#f59e0b',infl:'#8b5cf6',disc:'#ef4444',ha:'#0ea5e9',haTxt:'#0284c
 var page='int';
 var pageIntEl=document.getElementById('page-int'),pageDiffEl=document.getElementById('page-diff'),
     ptabInt=document.getElementById('ptab-int'),ptabDiff=document.getElementById('ptab-diff');
-var cv2=document.getElementById('cv2'),ctx2=cv2.getContext('2d'),dMap=null,dHover=null,dRafPending=false,DX0=1;
+var cv2=document.getElementById('cv2'),ctx2=cv2.getContext('2d'),dRafPending=false,DX0=1,
+    dview={x1:null,x2:null,y1:null,y2:null};
 var x0El=document.getElementById('x0'),secck=document.getElementById('secck'),
     hsEl=document.getElementById('hs'),hlabel=document.getElementById('hlabel'),
     dy0El=document.getElementById('dy0'),dkEl=document.getElementById('dk'),
     dtanEl=document.getElementById('dtan'),dskEl=document.getElementById('dsk'),
     dsecwrap=document.getElementById('dsecwrap'),derrEl=document.getElementById('derr'),
-    danalysisEl=document.getElementById('danalysis'),animBtn=document.getElementById('animbtn');
+    danalysisEl=document.getElementById('danalysis'),animBtn=document.getElementById('animbtn'),
+    zoombtn2=document.getElementById('zoombtn2'),diffpanelEl=document.getElementById('diffpanel');
 var anD=null,anDKey='',anDF=null,dLo=0,dHi=0;
 
 var presets=[
@@ -1356,18 +1361,19 @@ function drawDiff(){
   if(page!=='diff')return;
   var dpr=Math.min(window.devicePixelRatio||1,2);
   var cw=cv2.clientWidth||600;
-  var ch=Math.max(280,Math.min(460,Math.round(cw*0.48)));
+  var ch=zoomed?Math.max(420,Math.min(Math.round(cw*0.52),Math.round(window.innerHeight*0.62))):Math.max(280,Math.min(460,Math.round(cw*0.48)));
   var W=Math.round(cw*dpr),H=Math.round(ch*dpr);
   if(cv2.width!==W||cv2.height!==H){cv2.width=W;cv2.height=H;}
   cv2.style.height=ch+'px';
   ctx2.setTransform(dpr,0,0,dpr,0,0);
   ctx2.clearRect(0,0,cw,ch);
-  dMap=null;
+  lastMap=null;
   if(err||!f||!Number.isFinite(DX0))return;
   var padL=46,padR=14,padT=16,padB=30;
   var pw=cw-padL-padR,ph=ch-padT-padB;
   var m=700,i,x,y;
   var w=diffHalfW(),vx1=DX0-w,vx2=DX0+w;
+  if(zoomed&&Number.isFinite(dview.x1)&&Number.isFinite(dview.x2)&&dview.x1<dview.x2){vx1=dview.x1;vx2=dview.x2;}
   var td=derivAt(DX0);
   var ylo=Infinity,yhi=-Infinity;
   for(i=0;i<=m;i++){x=vx1+(vx2-vx1)*i/m;y=f(x);if(Number.isFinite(y)){if(y<ylo)ylo=y;if(y>yhi)yhi=y;}}
@@ -1381,9 +1387,10 @@ function drawDiff(){
   var rv=yhi-ylo;
   if(rv<1e-9)rv=Math.max(1,Math.abs(yhi)*0.2);
   var vy1=Math.min(0,ylo-rv*0.12),vy2=Math.max(0,yhi+rv*0.12);
+  if(zoomed&&Number.isFinite(dview.y1)&&Number.isFinite(dview.y2)&&dview.y1<dview.y2){vy1=dview.y1;vy2=dview.y2;}
   function X(px){return padL+(px-vx1)/(vx2-vx1)*pw;}
   function Y(py){return padT+(vy2-py)/(vy2-vy1)*ph;}
-  dMap={padL:padL,padT:padT,pw:pw,ph:ph,x1:vx1,x2:vx2,y1:vy1,y2:vy2};
+  lastMap={padL:padL,padT:padT,pw:pw,ph:ph,x1:vx1,x2:vx2,y1:vy1,y2:vy2};
   var stepX=niceStep((vx2-vx1)/8),stepY=niceStep((vy2-vy1)/6);
   ctx2.strokeStyle='#e8ecf4';ctx2.lineWidth=1;ctx2.beginPath();
   for(var k=Math.ceil(vx1/stepX);k*stepX<=vx2+1e-9;k++){var px=X(k*stepX);ctx2.moveTo(px,padT);ctx2.lineTo(px,padT+ph);}
@@ -1497,8 +1504,8 @@ function drawDiff(){
   }
   ctx2.restore();
   /* 悬停读数 */
-  if(dHover!=null){
-    var hx=Math.min(vx2,Math.max(vx1,dHover)),hy=f(hx),hpx=X(hx);
+  if(hover!=null){
+    var hx=Math.min(vx2,Math.max(vx1,hover)),hy=f(hx),hpx=X(hx);
     ctx2.setLineDash([4,4]);ctx2.strokeStyle='rgba(100,116,139,.8)';ctx2.lineWidth=1;ctx2.beginPath();
     ctx2.moveTo(hpx,padT);ctx2.lineTo(hpx,padT+ph);
     if(Number.isFinite(hy)){ctx2.moveTo(padL,Y(hy));ctx2.lineTo(padL+pw,Y(hy));}
@@ -1584,22 +1591,68 @@ var dTid=null;
 x0El.addEventListener('input',function(){clearTimeout(dTid);dTid=setTimeout(updateDiff,260);});
 secck.addEventListener('change',updateDiff);
 hsEl.addEventListener('input',updateDiff);
+var dDownP=null;
+cv2.addEventListener('pointerdown',function(e){
+  dDownP={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,t:Date.now(),panned:false};
+});
 cv2.addEventListener('pointermove',function(e){
-  if(!dMap)return;
+  if(dDownP&&zoomed&&lastMap){
+    if(Math.abs(e.clientX-dDownP.x)+Math.abs(e.clientY-dDownP.y)>6)dDownP.panned=true;
+    if(dDownP.panned){
+      if(dview.x1==null)dview.x1=lastMap.x1;
+      if(dview.x2==null)dview.x2=lastMap.x2;
+      if(dview.y1==null)dview.y1=lastMap.y1;
+      if(dview.y2==null)dview.y2=lastMap.y2;
+      var wxPerPx=(lastMap.x2-lastMap.x1)/lastMap.pw,wyPerPx=(lastMap.y2-lastMap.y1)/lastMap.ph;
+      var ddx=e.clientX-dDownP.lx,ddy=e.clientY-dDownP.ly;
+      dview.x1-=ddx*wxPerPx;dview.x2-=ddx*wxPerPx;
+      dview.y1+=ddy*wyPerPx;dview.y2+=ddy*wyPerPx;
+      dDownP.lx=e.clientX;dDownP.ly=e.clientY;
+      syncAxisInputs();
+      hover=null;
+      cv2.classList.add('zpanning');
+      requestDraw2();
+      return;
+    }
+  }
+  if(!lastMap)return;
   var r=cv2.getBoundingClientRect(),px=e.clientX-r.left;
-  if(px<dMap.padL-4||px>dMap.padL+dMap.pw+4)dHover=null;
-  else dHover=dMap.x1+(px-dMap.padL)/dMap.pw*(dMap.x2-dMap.x1);
+  if(px<lastMap.padL-4||px>lastMap.padL+lastMap.pw+4){hover=null;}
+  else hover=lastMap.x1+(px-lastMap.padL)/lastMap.pw*(lastMap.x2-lastMap.x1);
   requestDraw2();
 });
-cv2.addEventListener('pointerleave',function(){dHover=null;requestDraw2();});
+cv2.addEventListener('pointerleave',function(){hover=null;requestDraw2();});
 cv2.addEventListener('pointerup',function(e){
-  if(!dMap)return;
+  if(!dDownP)return;
+  var wasPan=dDownP.panned;
+  var ddx=e.clientX-dDownP.x,ddy=e.clientY-dDownP.y;
+  var isClick=!wasPan&&(ddx*ddx+ddy*ddy<36)&&(Date.now()-dDownP.t<600);
+  dDownP=null;
+  cv2.classList.remove('zpanning');
+  if(wasPan||!isClick||!lastMap)return;
   var r=cv2.getBoundingClientRect(),px=e.clientX-r.left;
-  if(px<dMap.padL-4||px>dMap.padL+dMap.pw+4)return;
-  var wx=dMap.x1+(px-dMap.padL)/dMap.pw*(dMap.x2-dMap.x1);
+  if(px<lastMap.padL-4||px>lastMap.padL+lastMap.pw+4)return;
+  var wx=lastMap.x1+(px-lastMap.padL)/lastMap.pw*(lastMap.x2-lastMap.x1);
   x0El.value=fmt(wx,8);
   updateDiff();
 });
+cv2.addEventListener('wheel',function(e){
+  if(!zoomed||!lastMap)return;
+  e.preventDefault();
+  var r=cv2.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  if(px<lastMap.padL||px>lastMap.padL+lastMap.pw||py<lastMap.padT||py>lastMap.padT+lastMap.ph)return;
+  if(dview.x1==null)dview.x1=lastMap.x1;
+  if(dview.x2==null)dview.x2=lastMap.x2;
+  if(dview.y1==null)dview.y1=lastMap.y1;
+  if(dview.y2==null)dview.y2=lastMap.y2;
+  var fac=Math.pow(1.0015,e.deltaY);
+  var cxw=lastMap.x1+(px-lastMap.padL)/lastMap.pw*(lastMap.x2-lastMap.x1);
+  var cyw=lastMap.y2-(py-lastMap.padT)/lastMap.ph*(lastMap.y2-lastMap.y1);
+  dview.x1=cxw+(dview.x1-cxw)*fac;dview.x2=cxw+(dview.x2-cxw)*fac;
+  dview.y1=cyw+(dview.y1-cyw)*fac;dview.y2=cyw+(dview.y2-cyw)*fac;
+  syncAxisInputs();
+  requestDraw2();
+},{passive:false});
 if('ResizeObserver' in window){
   new ResizeObserver(function(){if(page==='diff')requestDraw2();}).observe(cv2);
 }
@@ -1685,6 +1738,7 @@ var zoomEl=document.getElementById('zoom'),zoomslot=document.getElementById('zoo
 var moved=[];
 function openZoom(){
   if(zoomed)return;
+  if(page==='diff'){openZoomDiff();return;}
   zoomed=true;
   moved=[document.getElementById('chartpanel'),document.getElementById('fnrow'),chipsEl,
          document.getElementById('paramsrow'),document.getElementById('nrow')].map(function(el){
@@ -1705,6 +1759,27 @@ function openZoom(){
   zoombtn.hidden=true;
   draw();
 }
+function openZoomDiff(){
+  zoomed=true;
+  moved=[];
+  var fnr=document.getElementById('fnrow'),dc=document.getElementById('diffctrlsec');
+  [fnr,chipsEl,dc,diffpanelEl].forEach(function(el){
+    moved.push({el:el,parent:el.parentNode,next:el.nextSibling});
+  });
+  zoomctrl.appendChild(fnr);
+  zoomctrl.appendChild(chipsEl);
+  zoomctrl.appendChild(dc);
+  zoomslot.appendChild(diffpanelEl);
+  zoomEl.hidden=false;
+  axisrow.hidden=false;
+  if(lastMap){
+    vx1El.value=fmt(lastMap.x1,6);vx2El.value=fmt(lastMap.x2,6);
+    vy1El.value=fmt(lastMap.y1,6);vy2El.value=fmt(lastMap.y2,6);
+  }
+  document.body.style.overflow='hidden';
+  zoombtn2.hidden=true;
+  draw();
+}
 function closeZoom(){
   if(!zoomed)return;
   moved.forEach(function(m){m.parent.insertBefore(m.el,m.next);});
@@ -1712,12 +1787,14 @@ function closeZoom(){
   zoomEl.hidden=true;
   axisrow.hidden=true;
   view={x1:null,x2:null,y1:null,y2:null};
+  dview={x1:null,x2:null,y1:null,y2:null};
   vx1El.value='';vx2El.value='';vy1El.value='';vy2El.value='';
   document.body.style.overflow='';
-  zoombtn.hidden=false;
+  zoombtn.hidden=false;zoombtn2.hidden=false;
   draw();
 }
 zoombtn.addEventListener('click',openZoom);
+zoombtn2.addEventListener('click',openZoom);
 zoomclose.addEventListener('click',closeZoom);
 zoomEl.addEventListener('click',function(e){if(e.target===zoomEl)closeZoom();});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&zoomed)closeZoom();});
@@ -1735,14 +1812,16 @@ function applyAxisDebounced(){
       if(s==='')return null;
       try{var v=evalConst(s);return Number.isFinite(v)?v:cur;}catch(e){return cur;}
     }
-    view.x1=pr(vx1El,view.x1);view.x2=pr(vx2El,view.x2);
-    view.y1=pr(vy1El,view.y1);view.y2=pr(vy2El,view.y2);
+    var tv=(page==='diff')?dview:view;
+    tv.x1=pr(vx1El,tv.x1);tv.x2=pr(vx2El,tv.x2);
+    tv.y1=pr(vy1El,tv.y1);tv.y2=pr(vy2El,tv.y2);
     requestDraw();
   },350);
 }
 [vx1El,vx2El,vy1El,vy2El].forEach(function(el){el.addEventListener('input',applyAxisDebounced);});
 axresetBtn.addEventListener('click',function(){
   view={x1:null,x2:null,y1:null,y2:null};
+  dview={x1:null,x2:null,y1:null,y2:null};
   vx1El.value='';vx2El.value='';vy1El.value='';vy2El.value='';
   requestDraw();
 });
